@@ -1113,41 +1113,42 @@ const SETOR_PARA_ETAPAS = [
 ];
 
 function resolverEtapaSuite(statusTexto, etapaAtual) {
+  const atual = Number(etapaAtual);
   const texto = String(statusTexto || "").toLowerCase();
   const setor = SETOR_PARA_ETAPAS.find((s) => s.match(texto));
 
   // Se o status do SUITE não corresponde a nenhum setor mapeado, preserva a etapa atual
   if (!setor) {
-    return { etapa: etapaAtual, unidade: obterUnidadePorEtapa(etapaAtual), preservadoIsgh: false };
+    return { etapa: atual, unidade: obterUnidadePorEtapa(atual), preservadoIsgh: false };
   }
 
   // Regra das etapas manuais do ISGH (4 e 17):
   // Se o processo ainda está na COCGE (ou em setor anterior), permanece na caixa do ISGH.
   // Se o SUITE indicar que já foi para outro setor à frente (ex: COGEO, COGCO, SEAFI, SPJUR...), avança para ele.
-  if (ETAPAS_MANUAIS_ISGH.has(etapaAtual)) {
+  if (ETAPAS_MANUAIS_ISGH.has(atual)) {
     if (setor.chave === "COCGE") {
-      return { etapa: etapaAtual, unidade: obterUnidadePorEtapa(etapaAtual), preservadoIsgh: true };
+      return { etapa: atual, unidade: obterUnidadePorEtapa(atual), preservadoIsgh: true };
     }
-    const proximaFrente = setor.etapas.find((e) => e > etapaAtual);
+    const proximaFrente = setor.etapas.find((e) => e > atual);
     if (proximaFrente) {
       return { etapa: proximaFrente, unidade: obterUnidadePorEtapa(proximaFrente), preservadoIsgh: false };
     }
-    return { etapa: etapaAtual, unidade: obterUnidadePorEtapa(etapaAtual), preservadoIsgh: true };
+    return { etapa: atual, unidade: obterUnidadePorEtapa(atual), preservadoIsgh: true };
   }
 
-  // Se o carrinho já está em uma das casas deste mesmo setor (ex: COCGE na Etapa 3 ou Etapa 5), mantém onde está
-  if (setor.etapas.includes(etapaAtual)) {
-    return { etapa: etapaAtual, unidade: obterUnidadePorEtapa(etapaAtual), preservadoIsgh: false };
+  // Se o carrinho já está em uma das casas deste mesmo setor (ex: COCGE na Etapa 3, 5, 7, 9, 13 ou 16), mantém onde está
+  if (setor.etapas.includes(atual)) {
+    return { etapa: atual, unidade: obterUnidadePorEtapa(atual), preservadoIsgh: false };
   }
 
   // Caso tenha mudado de setor, avança para a próxima casa correspondente à frente na esteira
-  const proximaFrente = setor.etapas.find((e) => e > etapaAtual);
+  const proximaFrente = setor.etapas.find((e) => e > atual);
   if (proximaFrente) {
     return { etapa: proximaFrente, unidade: obterUnidadePorEtapa(proximaFrente), preservadoIsgh: false };
   }
 
   // Se o processo retornou no SUITE para um setor anterior, posiciona na ocorrência mais próxima anterior
-  const anteriorMaisProxima = [...setor.etapas].reverse().find((e) => e < etapaAtual) || setor.etapas[0];
+  const anteriorMaisProxima = [...setor.etapas].reverse().find((e) => e < atual) || setor.etapas[0];
   return { etapa: anteriorMaisProxima, unidade: obterUnidadePorEtapa(anteriorMaisProxima), preservadoIsgh: false };
 }
 
