@@ -225,30 +225,56 @@ def mover_processo(numero, nova_etapa, justificativa, protocolo="", tipo_movimen
     }
 
 
-def mapear_status_suite(status_texto):
-    """Mapeia o texto de setor/status retornado pelo SUITE para a etapa correspondente."""
+SETOR_PARA_ETAPAS = [
+    ("COCGE", lambda t: "cocge" in t, [3, 5, 7, 9, 13, 16]),
+    ("COGEO", lambda t: "cogeo" in t, [6]),
+    ("COGCO", lambda t: "cogco" in t, [10]),
+    ("SEPGI", lambda t: "sepgi" in t, [14]),
+    ("SPJUR", lambda t: "spjur" in t, [11, 15, 20]),
+    ("SEAFI", lambda t: "seafi" in t, [12, 18]),
+    ("CASA_CIVIL", lambda t: "casa civil" in t or "casaciv" in t, [21]),
+    ("SEADE", lambda t: "seade" in t, [2]),
+    ("SUPERINTENDENCIA", lambda t: "superintend" in t or "gabsec" in t, [1, 8]),
+]
+
+
+def mapear_status_suite(status_texto, etapa_atual=3):
+    """Resolve a etapa de destino a partir do status do SUITE respeitando etapa atual e regras do ISGH."""
     texto = str(status_texto or "").lower()
-    if "cocge" in texto:
-        return 3, ETAPAS[3]
-    if "seade" in texto:
-        return 2, ETAPAS[2]
-    if "cogeo" in texto:
-        return 6, ETAPAS[6]
-    if "cogco" in texto:
-        return 10, ETAPAS[10]
-    if "spjur" in texto:
-        return 11, ETAPAS[11]
-    if "seafi" in texto:
-        return 12, ETAPAS[12]
-    if "sepgi" in texto:
-        return 14, ETAPAS[14]
-    if "casa civil" in texto or "casaciv" in texto:
-        return 21, ETAPAS[21]
-    return 1, ETAPAS[1]
+    chave = None
+    etapas_setor = None
+
+    for nome, matcher, etapas in SETOR_PARA_ETAPAS:
+        if matcher(texto):
+            chave = nome
+            etapas_setor = etapas
+            break
+
+    if not etapas_setor:
+        return etapa_atual, ETAPAS.get(etapa_atual, "SESA"), False
+
+    if etapa_atual in ETAPAS_MANUAIS_ISGH:
+        if chave == "COCGE":
+            return etapa_atual, ETAPAS[etapa_atual], True
+        proximas = [e for e in etapas_setor if e > etapa_atual]
+        if proximas:
+            return proximas[0], ETAPAS[proximas[0]], False
+        return etapa_atual, ETAPAS[etapa_atual], True
+
+    if etapa_atual in etapas_setor:
+        return etapa_atual, ETAPAS[etapa_atual], False
+
+    proximas = [e for e in etapas_setor if e > etapa_atual]
+    if proximas:
+        return proximas[0], ETAPAS[proximas[0]], False
+
+    anteriores = [e for e in etapas_setor if e < etapa_atual]
+    destino = anteriores[-1] if anteriores else etapas_setor[0]
+    return destino, ETAPAS[destino], False
 
 
 def sincronizar_com_suite():
-    """Consulta os processos no SUITE e atualiza as etapas automaticamente (exceto etapas manuais do ISGH)."""
+    """Consulta os processos no SUITE e atualiza as etapas automaticamente respeitando as regras do ISGH."""
     conn = conectar_dados()
     cur = conn.cursor()
     cur.execute("SELECT numero, nup, etapa_atual FROM processos ORDER BY numero ASC")
@@ -259,10 +285,6 @@ def sincronizar_com_suite():
     falhas = 0
 
     for proc in processos:
-        if proc["etapa_atual"] in ETAPAS_MANUAIS_ISGH:
-            preservados += 1
-            continue
-
         digits = "".join(filter(str.isdigit, proc["nup"]))
         try:
             search_url = f"{SUITE_API_URL}/process/search/filters"
@@ -299,7 +321,11 @@ def sincronizar_com_suite():
                         falhas += 1
                         continue
 
-                    nova_etapa, unidade = mapear_status_suite(history[0].get("status", ""))
+                    nova_etapa, unidade, preservado = mapear_status_suite(
+                        history[0].get("status", ""), proc["etapa_atual"]
+                    )
+                    if preservado:
+                        preservados += 1
                     agora_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                     cur.execute(
                         """

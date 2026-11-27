@@ -1100,17 +1100,55 @@ function fecharHistoricoModal() {
 const SUITE_API_URL = "https://suite.prod.papel-zero.suite.ce.gov.br";
 const ETAPAS_MANUAIS_ISGH = new Set([4, 17]);
 
-function mapearStatusSuite(statusTexto) {
+const SETOR_PARA_ETAPAS = [
+  { match: (t) => t.includes("cocge"), etapas: [3, 5, 7, 9, 13, 16], chave: "COCGE" },
+  { match: (t) => t.includes("cogeo"), etapas: [6], chave: "COGEO" },
+  { match: (t) => t.includes("cogco"), etapas: [10], chave: "COGCO" },
+  { match: (t) => t.includes("sepgi"), etapas: [14], chave: "SEPGI" },
+  { match: (t) => t.includes("spjur"), etapas: [11, 15, 20], chave: "SPJUR" },
+  { match: (t) => t.includes("seafi"), etapas: [12, 18], chave: "SEAFI" },
+  { match: (t) => t.includes("casa civil") || t.includes("casaciv"), etapas: [21], chave: "CASA_CIVIL" },
+  { match: (t) => t.includes("seade"), etapas: [2], chave: "SEADE" },
+  { match: (t) => t.includes("superintend") || t.includes("gabsec"), etapas: [1, 8], chave: "SUPERINTENDENCIA" },
+];
+
+function resolverEtapaSuite(statusTexto, etapaAtual) {
   const texto = String(statusTexto || "").toLowerCase();
-  if (texto.includes("cocge")) return { etapa: 3, unidade: obterUnidadePorEtapa(3) };
-  if (texto.includes("seade")) return { etapa: 2, unidade: obterUnidadePorEtapa(2) };
-  if (texto.includes("cogeo")) return { etapa: 6, unidade: obterUnidadePorEtapa(6) };
-  if (texto.includes("cogco")) return { etapa: 10, unidade: obterUnidadePorEtapa(10) };
-  if (texto.includes("spjur")) return { etapa: 11, unidade: obterUnidadePorEtapa(11) };
-  if (texto.includes("seafi")) return { etapa: 12, unidade: obterUnidadePorEtapa(12) };
-  if (texto.includes("sepgi")) return { etapa: 14, unidade: obterUnidadePorEtapa(14) };
-  if (texto.includes("casa civil") || texto.includes("casaciv")) return { etapa: 21, unidade: obterUnidadePorEtapa(21) };
-  return { etapa: 1, unidade: obterUnidadePorEtapa(1) };
+  const setor = SETOR_PARA_ETAPAS.find((s) => s.match(texto));
+
+  // Se o status do SUITE não corresponde a nenhum setor mapeado, preserva a etapa atual
+  if (!setor) {
+    return { etapa: etapaAtual, unidade: obterUnidadePorEtapa(etapaAtual), preservadoIsgh: false };
+  }
+
+  // Regra das etapas manuais do ISGH (4 e 17):
+  // Se o processo ainda está na COCGE (ou em setor anterior), permanece na caixa do ISGH.
+  // Se o SUITE indicar que já foi para outro setor à frente (ex: COGEO, COGCO, SEAFI, SPJUR...), avança para ele.
+  if (ETAPAS_MANUAIS_ISGH.has(etapaAtual)) {
+    if (setor.chave === "COCGE") {
+      return { etapa: etapaAtual, unidade: obterUnidadePorEtapa(etapaAtual), preservadoIsgh: true };
+    }
+    const proximaFrente = setor.etapas.find((e) => e > etapaAtual);
+    if (proximaFrente) {
+      return { etapa: proximaFrente, unidade: obterUnidadePorEtapa(proximaFrente), preservadoIsgh: false };
+    }
+    return { etapa: etapaAtual, unidade: obterUnidadePorEtapa(etapaAtual), preservadoIsgh: true };
+  }
+
+  // Se o carrinho já está em uma das casas deste mesmo setor (ex: COCGE na Etapa 3 ou Etapa 5), mantém onde está
+  if (setor.etapas.includes(etapaAtual)) {
+    return { etapa: etapaAtual, unidade: obterUnidadePorEtapa(etapaAtual), preservadoIsgh: false };
+  }
+
+  // Caso tenha mudado de setor, avança para a próxima casa correspondente à frente na esteira
+  const proximaFrente = setor.etapas.find((e) => e > etapaAtual);
+  if (proximaFrente) {
+    return { etapa: proximaFrente, unidade: obterUnidadePorEtapa(proximaFrente), preservadoIsgh: false };
+  }
+
+  // Se o processo retornou no SUITE para um setor anterior, posiciona na ocorrência mais próxima anterior
+  const anteriorMaisProxima = [...setor.etapas].reverse().find((e) => e < etapaAtual) || setor.etapas[0];
+  return { etapa: anteriorMaisProxima, unidade: obterUnidadePorEtapa(anteriorMaisProxima), preservadoIsgh: false };
 }
 
 function formatarPermanenciaSuite(itemHistorico) {
@@ -1179,12 +1217,13 @@ async function consultarProcessoNoSuite(proc) {
   if (history.length === 0) return null;
 
   const ultimo = history[0];
-  const { etapa, unidade } = mapearStatusSuite(ultimo.status);
+  const { etapa, unidade, preservadoIsgh } = resolverEtapaSuite(ultimo.status, proc.etapaAtual);
   const perm = formatarPermanenciaSuite(ultimo);
 
   return {
     etapa,
     unidade,
+    preservadoIsgh,
     statusBruto: ultimo.status || "",
     permanencia: perm ? perm.texto : proc.permanencia,
     statusNivel: perm ? perm.nivel : proc.statusNivel,
@@ -1197,16 +1236,15 @@ async function sincronizarSuiteDiretoNoNavegador() {
   let falhas = 0;
 
   const tarefas = PROCESSOS.map(async (proc) => {
-    if (ETAPAS_MANUAIS_ISGH.has(proc.etapaAtual)) {
-      preservados += 1;
-      return;
-    }
-
     try {
       const info = await consultarProcessoNoSuite(proc);
       if (!info) {
         falhas += 1;
         return;
+      }
+
+      if (info.preservadoIsgh) {
+        preservados += 1;
       }
 
       const etapaAnterior = proc.etapaAtual;
