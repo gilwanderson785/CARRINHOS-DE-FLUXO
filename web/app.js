@@ -579,7 +579,7 @@ function atualizarPosicoesCarrinhos() {
       };
       targetCell.appendChild(car);
 
-      if (proc.etapaAtual === 4 || proc.etapaAtual === 17) {
+      if (proc.etapaAtual === 17) {
         const tag = document.createElement("div");
         tag.className = "isgh-tag";
         tag.textContent = "No ISGH";
