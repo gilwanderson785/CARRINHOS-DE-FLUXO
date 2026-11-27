@@ -1,0 +1,868 @@
+/* ==========================================================================
+   Lógica do Painel de Aditivos — SESA/CE
+   ========================================================================== */
+
+const COLUNAS_STEPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21];
+
+const ETAPAS_INFO = {
+  1:  { nome: "1 - Superintendência", unidade: "Superintendência" },
+  2:  { nome: "2 - SEADE",            unidade: "SESA/SEADE" },
+  3:  { nome: "3 - Cocge",            unidade: "SESA/COCGE" },
+  4:  { nome: "4 - ISGH (E-mail)",    unidade: "ISGH (E-mail)" },
+  5:  { nome: "5 - Cocge",            unidade: "SESA/COCGE" },
+  6:  { nome: "6 - Cogeo",            unidade: "SESA/COGEO" },
+  7:  { nome: "7 - Cocge",            unidade: "SESA/COCGE" },
+  8:  { nome: "8 - Superintendência", unidade: "Superintendência" },
+  9:  { nome: "9 - Cocge",            unidade: "SESA/COCGE" },
+  10: { nome: "10 - Cogco",           unidade: "SESA/COGCO" },
+  11: { nome: "11 - SPJUR",           unidade: "SESA/SPJUR" },
+  12: { nome: "12 - SEAFI",           unidade: "SESA/SEAFI" },
+  13: { nome: "13 - Cocge",           unidade: "SESA/COCGE" },
+  14: { nome: "14 - SEPGI",           unidade: "SESA/SEPGI" },
+  15: { nome: "15 - SPJUR",           unidade: "SESA/SPJUR" },
+  16: { nome: "16 - Cocge",           unidade: "SESA/COCGE" },
+  17: { nome: "17 - ISGH (E-mail)",   unidade: "ISGH (E-mail)" },
+  18: { nome: "18 - SEAFI",           unidade: "SESA/SEAFI" },
+  20: { nome: "20 - SPJUR",           unidade: "SESA/SPJUR" },
+  21: { nome: "21 - Casa Civil",      unidade: "Casa Civil" },
+};
+
+const ROTULOS_TIPO_MOVIMENTO = {
+  AVANCO_ISGH:         "Envio ao ISGH",
+  AVANCO_ISGH_RETORNO: "Retorno do ISGH",
+  RETORNO_ISGH_5_4:    "Devolução p/ ISGH",
+  RETORNO_ISGH_18_17:  "Devolução p/ ISGH",
+  RETORNO:             "Retorno de Etapa",
+  AVANCO:              "Avanço de Etapa",
+  MANUAL:              "Movimentação",
+};
+
+// Carga padrão utilizada caso o painel seja aberto offline sem o servidor local
+let PROCESSOS = [
+  { num: 1, sigla: "HGWA", titulo: "Aditivo de prorrogação HGWA", nup: "24001.101977/2026-49", etapaAtual: 3, unidadeAtual: "SESA/COCGE", permanencia: "09 dias 14h 54m", statusNivel: "critical", corBox: "#0052cc", corCarro: "#0052cc", corCarroSec: "#38bdf8", ultimaNota: null },
+  { num: 2, sigla: "HRN",  titulo: "Aditivo de prorrogação HRN",  nup: "24001.103372/2026-92", etapaAtual: 3, unidadeAtual: "SESA/COCGE", permanencia: "03 dias 21h 10m", statusNivel: "warning",  corBox: "#00a86b", corCarro: "#00a86b", corCarroSec: "#6ee7b7", ultimaNota: null },
+  { num: 3, sigla: "UPAS", titulo: "Aditivo de prorrogação UPAs", nup: "24001.102427/2026-47", etapaAtual: 3, unidadeAtual: "SESA/COCGE", permanencia: "08 dias 00h 59m", statusNivel: "critical", corBox: "#d81b60", corCarro: "#d81b60", corCarroSec: "#f472b6", ultimaNota: null },
+  { num: 4, sigla: "HRSC", titulo: "Aditivo de prorrogação HRSC", nup: "24001.104383/2026-90", etapaAtual: 3, unidadeAtual: "SESA/COCGE", permanencia: "02 dias 18h 03m", statusNivel: "normal",   corBox: "#002b80", corCarro: "#002b80", corCarroSec: "#60a5fa", ultimaNota: null },
+  { num: 5, sigla: "HRC",  titulo: "Aditivo de prorrogação HRC",  nup: "24001.102890/2026-99", etapaAtual: 3, unidadeAtual: "SESA/COCGE", permanencia: "03 dias 21h 11m", statusNivel: "warning",  corBox: "#0097a7", corCarro: "#0097a7", corCarroSec: "#67e8f9", ultimaNota: null },
+  { num: 6, sigla: "HELV", titulo: "Aditivo de prorrogação HELV", nup: "24001.102424/2026-11", etapaAtual: 3, unidadeAtual: "SESA/COCGE", permanencia: "08 dias 01h 00m", statusNivel: "critical", corBox: "#5e35b1", corCarro: "#5e35b1", corCarroSec: "#c084fc", ultimaNota: null },
+  { num: 7, sigla: "CCC",  titulo: "Aditivo de prorrogação CCC",  nup: "24001.102426/2026-01", etapaAtual: 3, unidadeAtual: "SESA/COCGE", permanencia: "08 dias 01h 03m", statusNivel: "critical", corBox: "#1e3a8a", corCarro: "#1e3a8a", corCarroSec: "#93c5fd", ultimaNota: null },
+  { num: 8, sigla: "HRVJ", titulo: "Aditivo de prorrogação HRVJ", nup: "24001.103592/2026-16", etapaAtual: 3, unidadeAtual: "SESA/COCGE", permanencia: "03 dias 21h 15m", statusNivel: "warning",  corBox: "#e11d48", corCarro: "#e11d48", corCarroSec: "#fda4af", ultimaNota: null },
+];
+
+let historicoLocal = [];
+let servidorAtivo = false;
+
+// Estado controlado do modal de movimentação e do controle rápido
+const modalState = {
+  tipoMovimento: "MANUAL",
+  etapaFixa: null,
+};
+
+let carrinhoControleRapido = null;
+
+/* ==========================================================================
+   Utilitários
+   ========================================================================== */
+
+function escaparHtml(texto) {
+  return String(texto ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function obterEtapaAnterior(etapaAtual) {
+  const idx = COLUNAS_STEPS.indexOf(etapaAtual);
+  if (idx <= 0) return COLUNAS_STEPS[0];
+  return COLUNAS_STEPS[idx - 1];
+}
+
+function obterProximaEtapa(etapaAtual) {
+  const idx = COLUNAS_STEPS.indexOf(etapaAtual);
+  if (idx === -1 || idx >= COLUNAS_STEPS.length - 1) return COLUNAS_STEPS[COLUNAS_STEPS.length - 1];
+  return COLUNAS_STEPS[idx + 1];
+}
+
+function obterUnidadePorEtapa(etapa) {
+  return ETAPAS_INFO[etapa]?.unidade || "SESA";
+}
+
+function mostrarToast(mensagem, tipo = "info") {
+  const container = document.getElementById("toastContainer");
+  const toast = document.createElement("div");
+  toast.className = `toast ${tipo === "success" ? "is-success" : tipo === "error" ? "is-error" : ""}`;
+  toast.textContent = mensagem;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.opacity = "0";
+    toast.style.transition = "opacity 0.25s ease";
+    setTimeout(() => toast.remove(), 260);
+  }, 3800);
+}
+
+function atualizarHorarioSync(texto) {
+  const el = document.getElementById("syncTime");
+  if (el) el.textContent = `Última atualização: ${texto}`;
+}
+
+function formatarHorarioAtual() {
+  return `Hoje às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+}
+
+/* ==========================================================================
+   Conexão com o Servidor e Persistência
+   ========================================================================== */
+
+async function verificarSistema() {
+  const dot = document.getElementById("statusDot");
+  const texto = document.getElementById("statusTexto");
+
+  try {
+    const resp = await fetch("/api/status", { cache: "no-store" });
+    if (resp.ok) {
+      const data = await resp.json();
+      if (data.online) {
+        servidorAtivo = true;
+        dot.classList.remove("is-offline");
+        texto.textContent = "Sistema funcionando";
+        await carregarProcessosDoServidor();
+        return;
+      }
+    }
+  } catch {
+    // Fallback para modo local caso o HTML seja aberto diretamente sem o servidor
+  }
+
+  servidorAtivo = false;
+  dot.classList.add("is-offline");
+  texto.textContent = "Modo local (sem servidor)";
+  carregarEstadoLocal();
+  renderizarTudo();
+}
+
+async function carregarProcessosDoServidor() {
+  try {
+    const resp = await fetch("/api/processos", { cache: "no-store" });
+    if (!resp.ok) return;
+    const rows = await resp.json();
+    if (!Array.isArray(rows) || rows.length === 0) return;
+
+    let maisRecente = "";
+    rows.forEach((r) => {
+      const p = PROCESSOS.find((item) => item.num === r.numero);
+      if (!p) return;
+
+      p.etapaAtual = r.etapa_atual;
+      p.unidadeAtual = r.unidade_atual || obterUnidadePorEtapa(r.etapa_atual);
+      p.responsavel = r.responsavel || p.responsavel;
+      p.permanencia = r.permanencia || p.permanencia;
+      p.statusNivel = r.status_nivel || p.statusNivel;
+
+      if (r.ultima_justificativa && (p.etapaAtual === 4 || p.etapaAtual === 17) && r.ultima_etapa_registrada === p.etapaAtual) {
+        p.ultimaNota = {
+          texto: r.ultima_justificativa,
+          protocolo: r.ultimo_protocolo || "",
+          dataHora: r.ultima_movimentacao_em || "",
+        };
+      } else {
+        p.ultimaNota = null;
+      }
+
+      if (r.ultima_atualizacao && r.ultima_atualizacao > maisRecente) {
+        maisRecente = r.ultima_atualizacao;
+      }
+    });
+
+    if (maisRecente) {
+      atualizarHorarioSync(maisRecente);
+    }
+    renderizarTudo();
+  } catch (err) {
+    console.warn("Erro ao carregar processos:", err);
+  }
+}
+
+function carregarEstadoLocal() {
+  try {
+    const salvo = localStorage.getItem("sesa_aditivos_estado_v2");
+    if (salvo) {
+      const dados = JSON.parse(salvo);
+      dados.forEach((item) => {
+        const proc = PROCESSOS.find((p) => p.num === item.num);
+        if (proc && ETAPAS_INFO[item.etapaAtual]) {
+          proc.etapaAtual = item.etapaAtual;
+          proc.unidadeAtual = obterUnidadePorEtapa(item.etapaAtual);
+          proc.ultimaNota = item.ultimaNota || null;
+        }
+      });
+    }
+    const histSalvo = localStorage.getItem("sesa_aditivos_historico_v2");
+    if (histSalvo) {
+      historicoLocal = JSON.parse(histSalvo);
+    }
+  } catch (err) {
+    console.warn(err);
+  }
+}
+
+function salvarEstadoLocal(num, etapaOrigem, etapaDestino, tipoMov, just, prot) {
+  try {
+    const dados = PROCESSOS.map((p) => ({
+      num: p.num,
+      etapaAtual: p.etapaAtual,
+      ultimaNota: p.ultimaNota,
+    }));
+    localStorage.setItem("sesa_aditivos_estado_v2", JSON.stringify(dados));
+
+    historicoLocal.unshift({
+      processo_numero: num,
+      etapa_origem: etapaOrigem,
+      etapa_destino: etapaDestino,
+      tipo_movimento: tipoMov,
+      justificativa: just,
+      protocolo: prot,
+      data_hora: new Date().toLocaleString("pt-BR"),
+    });
+    localStorage.setItem("sesa_aditivos_historico_v2", JSON.stringify(historicoLocal.slice(0, 60)));
+  } catch (err) {
+    console.warn(err);
+  }
+}
+
+async function registrarMovimentacao(proc, novaEtapa, tipoMov, just, prot) {
+  const etapaOrigem = proc.etapaAtual;
+
+  if (servidorAtivo) {
+    const resp = await fetch("/api/processos/mover", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        numero: proc.num,
+        novaEtapa,
+        tipoMovimento: tipoMov,
+        justificativa: just,
+        protocolo: prot,
+      }),
+    });
+
+    if (!resp.ok) {
+      const erro = await resp.json().catch(() => ({}));
+      throw new Error(erro.error || "Não foi possível salvar a movimentação.");
+    }
+  }
+
+  proc.etapaAtual = novaEtapa;
+  proc.unidadeAtual = obterUnidadePorEtapa(novaEtapa);
+  proc.ultimaNota =
+    (novaEtapa === 4 || novaEtapa === 17) && just
+      ? { texto: just, protocolo: prot, dataHora: new Date().toLocaleString("pt-BR") }
+      : null;
+
+  salvarEstadoLocal(proc.num, etapaOrigem, novaEtapa, tipoMov, just, prot);
+  atualizarHorarioSync(formatarHorarioAtual());
+  renderizarTudo();
+}
+
+async function moverDireto(procNum, novaEtapa, tipoMov, just = "") {
+  const proc = PROCESSOS.find((p) => p.num === procNum);
+  if (!proc) return;
+
+  try {
+    await registrarMovimentacao(proc, novaEtapa, tipoMov, just, "");
+    mostrarToast(`Carrinho ${proc.num} (${proc.sigla}) movido para ${ETAPAS_INFO[novaEtapa].nome}.`, "success");
+  } catch (err) {
+    mostrarToast(err.message || "Erro ao movimentar carrinho.", "error");
+  }
+}
+
+/* ==========================================================================
+   Renderização da Grade e Cards
+   ========================================================================== */
+
+function gerarSvgCarroF1(numero, corPrimaria, corSecundaria) {
+  return `
+    <svg class="car-svg" viewBox="0 0 100 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect x="2" y="4" width="7" height="24" rx="2" fill="${corPrimaria}" stroke="#000000" stroke-width="1.5"/>
+      <path d="M 6 12 L 18 20 L 18 25 L 6 20 Z" fill="${corPrimaria}" stroke="#000000" stroke-width="1.2"/>
+      <rect x="1" y="2" width="14" height="4.5" rx="1.5" fill="${corPrimaria}" stroke="#000000" stroke-width="1.5"/>
+      <path d="M 12 28 L 22 28 C 26 22, 32 16, 42 16 L 55 18 C 66 22, 78 28, 88 32 L 96 34 L 96 38 L 84 38 C 82 32, 72 32, 70 38 L 32 38 C 30 30, 16 30, 14 38 L 10 38 Z" fill="${corPrimaria}" stroke="#000000" stroke-width="1.8" />
+      <ellipse cx="46" cy="24" rx="13" ry="8.5" fill="#ffffff" stroke="#000000" stroke-width="1.5"/>
+      <text x="46" y="28" font-family="'Space Grotesk', Arial, sans-serif" font-weight="700" font-size="12" fill="#000000" text-anchor="middle">${numero}</text>
+      <path d="M 40 16 L 46 8 L 52 16 Z" fill="${corSecundaria}" stroke="#000000" stroke-width="1"/>
+      <path d="M 88 32 L 98 34 L 98 39 L 88 38 Z" fill="${corPrimaria}" stroke="#000000" stroke-width="1.2"/>
+      <rect x="94" y="32" width="5" height="8" rx="1.5" fill="${corSecundaria}" stroke="#000000" stroke-width="1"/>
+      <circle cx="23" cy="35" r="10" fill="#1e293b" stroke="#000000" stroke-width="2"/>
+      <circle cx="23" cy="35" r="5" fill="#dfdece" stroke="#000000" stroke-width="1.5"/>
+      <circle cx="76" cy="36" r="8" fill="#1e293b" stroke="#000000" stroke-width="2"/>
+      <circle cx="76" cy="36" r="4" fill="#dfdece" stroke="#000000" stroke-width="1.5"/>
+    </svg>
+  `;
+}
+
+function construirGrade() {
+  const tbody = document.getElementById("gridBody");
+  tbody.innerHTML = "";
+
+  PROCESSOS.forEach((proc) => {
+    const tr = document.createElement("tr");
+    tr.className = "tr-process";
+    tr.id = `row-proc-${proc.num}`;
+
+    const cellsTd = COLUNAS_STEPS.map((stepNum) => {
+      const extraClass = stepNum === 4 || stepNum === 17 ? "isgh-manual-cell" : "";
+      return `<td class="td-cell ${extraClass}" id="cell-${proc.num}-${stepNum}"></td>`;
+    }).join("");
+
+    tr.innerHTML = `
+      <td class="td-process-label">
+        <div class="process-label-content">
+          <div class="process-num-box" style="background-color: ${proc.corBox};">${proc.num}</div>
+          <div class="process-title-text">
+            <span class="process-title-main">${escaparHtml(proc.titulo)}</span>
+            <span class="process-title-nup">NUP: ${escaparHtml(proc.nup)}</span>
+          </div>
+        </div>
+      </td>
+      <td class="td-flow-split">
+        <div class="flow-split-wrapper">
+          <div class="flow-split-top">Fluxo Padrão: 1 a 21</div>
+          <div class="flow-split-bottom" id="split-bottom-${proc.num}"></div>
+        </div>
+      </td>
+      ${cellsTd}
+    `;
+
+    tbody.appendChild(tr);
+  });
+}
+
+function atualizarPosicoesCarrinhos() {
+  PROCESSOS.forEach((proc) => {
+    COLUNAS_STEPS.forEach((stepNum) => {
+      const cell = document.getElementById(`cell-${proc.num}-${stepNum}`);
+      if (!cell) return;
+
+      cell.innerHTML = "";
+      cell.classList.remove("trail-visited", "current-active-cell");
+
+      if (stepNum < proc.etapaAtual) {
+        cell.classList.add("trail-visited");
+      } else if (stepNum === proc.etapaAtual) {
+        cell.classList.add("current-active-cell");
+      }
+
+      // Botões contextuais na própria esteira (movimentação direta sem modal)
+      if (stepNum === 4 && proc.etapaAtual === 3) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-cell-action";
+        btn.textContent = "Enviar ISGH";
+        btn.title = "Mover para Etapa 4 — ISGH (E-mail)";
+        btn.onclick = () => moverDireto(proc.num, 4, "AVANCO_ISGH");
+        cell.appendChild(btn);
+      }
+
+      if (stepNum === 4 && proc.etapaAtual === 5) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-cell-action is-return";
+        btn.textContent = "↩ Etapa 4";
+        btn.title = "Devolver da Etapa 5 (Cocge) para a Etapa 4 (ISGH)";
+        btn.onclick = () => moverDireto(proc.num, 4, "RETORNO_ISGH_5_4");
+        cell.appendChild(btn);
+      }
+
+      if (stepNum === 17 && proc.etapaAtual === 18) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-cell-action is-return";
+        btn.textContent = "↩ Etapa 17";
+        btn.title = "Devolver da Etapa 18 (SEAFI) para a Etapa 17 (ISGH)";
+        btn.onclick = () => moverDireto(proc.num, 17, "RETORNO_ISGH_18_17");
+        cell.appendChild(btn);
+      }
+    });
+
+    const targetCell = document.getElementById(`cell-${proc.num}-${proc.etapaAtual}`);
+    if (targetCell) {
+      const car = document.createElement("button");
+      car.type = "button";
+      car.className = "f1-car-wrapper";
+      car.id = `car-${proc.num}`;
+      car.title = `Carrinho ${proc.num} (${proc.sigla}) — Clique para retornar ou avançar`;
+      car.setAttribute("aria-label", `Retornar ou avançar carrinho ${proc.num} ${proc.sigla}`);
+      car.innerHTML = gerarSvgCarroF1(proc.num, proc.corCarro, proc.corCarroSec);
+      car.onclick = (e) => {
+        e.stopPropagation();
+        abrirControleRapido(proc.num);
+      };
+      targetCell.appendChild(car);
+
+      if (proc.etapaAtual === 4 || proc.etapaAtual === 17) {
+        const tag = document.createElement("div");
+        tag.className = "isgh-tag";
+        tag.textContent = "No ISGH";
+        targetCell.appendChild(tag);
+      }
+
+      // Botão "Concluído" abaixo do carrinho na Etapa 4 para avançar direto à Etapa 5 (Cocge)
+      if (proc.etapaAtual === 4) {
+        car.classList.add("has-bottom-action");
+        const btnConcluido = document.createElement("button");
+        btnConcluido.type = "button";
+        btnConcluido.className = "btn-cell-action is-conclude";
+        btnConcluido.textContent = "✓ Concluído";
+        btnConcluido.title = "Concluir etapa do ISGH e avançar para a Etapa 5 (Cocge)";
+        btnConcluido.onclick = (e) => {
+          e.stopPropagation();
+          moverDireto(proc.num, 5, "AVANCO_ISGH_RETORNO");
+        };
+        targetCell.appendChild(btnConcluido);
+      }
+    }
+
+    const splitBottom = document.getElementById(`split-bottom-${proc.num}`);
+    if (splitBottom) {
+      const isIsgh = proc.etapaAtual === 4 || proc.etapaAtual === 17;
+      const unidadeCurta = proc.unidadeAtual.replace("SESA/", "");
+      splitBottom.innerHTML = `<span class="stage-pill ${isIsgh ? "is-isgh" : ""}">Etapa ${proc.etapaAtual}: ${escaparHtml(unidadeCurta)}</span>`;
+    }
+  });
+}
+
+function construirCardsSituacao() {
+  const container = document.getElementById("statusCardsContainer");
+  container.innerHTML = "";
+
+  PROCESSOS.forEach((proc) => {
+    const isIsgh = proc.etapaAtual === 4 || proc.etapaAtual === 17;
+    let cardClass = "status-card";
+    if (proc.statusNivel === "critical") cardClass += " critical";
+    else if (proc.statusNivel === "warning") cardClass += " warning";
+    if (isIsgh) cardClass += " isgh-active";
+
+    const timeClass = `status-card-time ${proc.statusNivel === "critical" ? "critical" : proc.statusNivel === "warning" ? "warning" : ""}`;
+    const nomeEtapa = ETAPAS_INFO[proc.etapaAtual]?.nome || `Etapa ${proc.etapaAtual}`;
+
+    const notaHtml = proc.ultimaNota
+      ? `
+        <div class="status-card-note">
+          <strong>ISGH (E-mail):</strong> ${escaparHtml(proc.ultimaNota.texto)}
+          ${proc.ultimaNota.protocolo || proc.ultimaNota.dataHora
+            ? `<br><small>${escaparHtml([proc.ultimaNota.dataHora, proc.ultimaNota.protocolo].filter(Boolean).join(" • "))}</small>`
+            : ""}
+        </div>
+      `
+      : "";
+
+    const acoesExtras = [
+      proc.etapaAtual === 3
+        ? `<button type="button" class="btn btn-secondary btn-sm" onclick="moverDireto(${proc.num}, 4, 'AVANCO_ISGH')">Enviar ISGH (4)</button>`
+        : "",
+      proc.etapaAtual === 4
+        ? `<button type="button" class="btn btn-primary btn-sm" onclick="moverDireto(${proc.num}, 5, 'AVANCO_ISGH_RETORNO')">Concluído ➔ Cocge (5)</button>`
+        : "",
+      proc.etapaAtual === 17
+        ? `<button type="button" class="btn btn-primary btn-sm" onclick="moverDireto(${proc.num}, 18, 'AVANCO_ISGH_RETORNO')">Concluído ➔ SEAFI (18)</button>`
+        : "",
+    ].join("");
+
+    const textoSetorAnalise = isIsgh
+      ? "Em análise para o ISGH"
+      : `Setor em análise: ${proc.unidadeAtual}`;
+
+    const card = document.createElement("article");
+    card.className = cardClass;
+    card.innerHTML = `
+      <div class="status-card-num" style="background-color: ${proc.corBox};">${proc.num}</div>
+      <div class="status-card-info">
+        <div class="status-card-header">
+          <span class="status-card-title">${escaparHtml(proc.titulo)}</span>
+          <span class="${timeClass}">${escaparHtml(proc.permanencia)}</span>
+        </div>
+        <div class="status-card-meta">
+          NUP: <strong>${escaparHtml(proc.nup)}</strong> • <strong>${escaparHtml(nomeEtapa)}</strong>
+        </div>
+        <div class="status-card-resp">
+          ${escaparHtml(textoSetorAnalise)}
+        </div>
+        ${notaHtml}
+        <div class="status-card-actions">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="abrirModalMovimentoGenerico(${proc.num})">
+            Movimentar
+          </button>
+          ${acoesExtras}
+        </div>
+      </div>
+    `;
+
+    container.appendChild(card);
+  });
+}
+
+function renderizarTudo() {
+  atualizarPosicoesCarrinhos();
+  construirCardsSituacao();
+  atualizarControleRapido();
+}
+
+/* ==========================================================================
+   Controle Rápido do Carrinho (Retornar / Avançar em qualquer etapa)
+   ========================================================================== */
+
+function abrirControleRapido(procNum) {
+  carrinhoControleRapido = procNum;
+  atualizarControleRapido();
+  const bar = document.getElementById("carQuickBar");
+  bar.classList.add("open");
+  bar.setAttribute("aria-hidden", "false");
+}
+
+function atualizarControleRapido() {
+  if (!carrinhoControleRapido) return;
+  const proc = PROCESSOS.find((p) => p.num === carrinhoControleRapido);
+  if (!proc) return;
+
+  const numEl = document.getElementById("quickCarNum");
+  numEl.textContent = proc.num;
+  numEl.style.backgroundColor = proc.corBox;
+
+  document.getElementById("quickCarTitle").textContent = proc.titulo;
+  const nomeEtapa = ETAPAS_INFO[proc.etapaAtual]?.nome || `Etapa ${proc.etapaAtual}`;
+  document.getElementById("quickCarStage").textContent = `Atual: ${nomeEtapa}`;
+
+  const idx = COLUNAS_STEPS.indexOf(proc.etapaAtual);
+  const btnRet = document.getElementById("btnQuickRetornar");
+  const btnAv = document.getElementById("btnQuickAvancar");
+
+  if (idx > 0) {
+    const prevStep = COLUNAS_STEPS[idx - 1];
+    btnRet.disabled = false;
+    btnRet.textContent = `← Retornar (${prevStep})`;
+  } else {
+    btnRet.disabled = true;
+    btnRet.textContent = "← Início";
+  }
+
+  if (idx >= 0 && idx < COLUNAS_STEPS.length - 1) {
+    const nextStep = COLUNAS_STEPS[idx + 1];
+    btnAv.disabled = false;
+    btnAv.textContent = `Avançar (${nextStep}) →`;
+  } else {
+    btnAv.disabled = true;
+    btnAv.textContent = "Fim →";
+  }
+}
+
+function fecharControleRapido() {
+  carrinhoControleRapido = null;
+  const bar = document.getElementById("carQuickBar");
+  if (bar) {
+    bar.classList.remove("open");
+    bar.setAttribute("aria-hidden", "true");
+  }
+}
+
+async function moverPassoRapido(direcao) {
+  if (!carrinhoControleRapido) return;
+  const proc = PROCESSOS.find((p) => p.num === carrinhoControleRapido);
+  if (!proc) return;
+
+  const novaEtapa = direcao < 0 ? obterEtapaAnterior(proc.etapaAtual) : obterProximaEtapa(proc.etapaAtual);
+  if (novaEtapa === proc.etapaAtual) return;
+
+  const tipoMov = direcao < 0 ? "RETORNO" : "AVANCO";
+  await moverDireto(proc.num, novaEtapa, tipoMov);
+}
+
+function abrirModalDoControleRapido() {
+  const num = carrinhoControleRapido;
+  fecharControleRapido();
+  if (num) abrirModalMovimentoGenerico(num);
+}
+
+/* ==========================================================================
+   Modal de Movimentação (Unificado: Retorno, Avanço e Atalhos ISGH)
+   ========================================================================== */
+
+function popularSelectProcessos(procNumSelecionado = null, travar = false) {
+  const selectProc = document.getElementById("selectProcesso");
+  selectProc.innerHTML = PROCESSOS.map(
+    (p) => `<option value="${p.num}">${p.num} — ${p.sigla} (Etapa ${p.etapaAtual}) • ${p.nup}</option>`
+  ).join("");
+  if (procNumSelecionado) {
+    selectProc.value = String(procNumSelecionado);
+  }
+  selectProc.disabled = travar;
+}
+
+function popularSelectEtapas(etapaAtual, etapaSugerida = null, travar = false) {
+  const selectDestino = document.getElementById("selectEtapaDestino");
+  const opcoes = COLUNAS_STEPS.filter((s) => s !== etapaAtual);
+
+  selectDestino.innerHTML = opcoes
+    .map((s) => {
+      const direcao = s < etapaAtual ? "↩ Retornar para" : "➔ Avançar para";
+      return `<option value="${s}">${direcao} ${ETAPAS_INFO[s].nome}</option>`;
+    })
+    .join("");
+
+  const destinoPadrao =
+    etapaSugerida && etapaSugerida !== etapaAtual
+      ? etapaSugerida
+      : obterEtapaAnterior(etapaAtual);
+
+  if (opcoes.includes(destinoPadrao)) {
+    selectDestino.value = String(destinoPadrao);
+  }
+  selectDestino.disabled = travar;
+}
+
+function aoTrocarProcessoModal() {
+  const procNum = parseInt(document.getElementById("selectProcesso").value, 10);
+  const proc = PROCESSOS.find((p) => p.num === procNum);
+  if (!proc) return;
+
+  if (modalState.etapaFixa) {
+    popularSelectEtapas(proc.etapaAtual, modalState.etapaFixa, true);
+  } else {
+    popularSelectEtapas(proc.etapaAtual, obterEtapaAnterior(proc.etapaAtual), false);
+  }
+}
+
+function abrirModalMovimento(procNum, etapaDestino, tipo) {
+  const proc = PROCESSOS.find((p) => p.num === procNum);
+  if (!proc) return;
+
+  modalState.tipoMovimento = tipo;
+  modalState.etapaFixa = etapaDestino;
+
+  popularSelectProcessos(procNum, true);
+  popularSelectEtapas(proc.etapaAtual, etapaDestino, true);
+
+  const kicker = document.getElementById("movimentoModalKicker");
+  const titulo = document.getElementById("movimentoModalTitulo");
+  const note = document.getElementById("movimentoModalNote");
+  const textJust = document.getElementById("inputJustificativa");
+  const inputProt = document.getElementById("inputProtocolo");
+  const hoje = new Date().toLocaleDateString("pt-BR");
+
+  if (tipo === "RETORNO_ISGH_5_4") {
+    kicker.textContent = "Retorno Rápido • 5 ➔ 4";
+    titulo.textContent = `Devolver ${proc.sigla} ao ISGH`;
+    note.textContent = "Devolução da COCGE para o ISGH via e-mail para correção ou complementação de documentos.";
+    textJust.value = "Documentação devolvida pela COCGE ao ISGH via e-mail para retificação e complementação.";
+    inputProt.value = `E-mail de devolução ao ISGH em ${hoje}`;
+  } else if (tipo === "RETORNO_ISGH_18_17") {
+    kicker.textContent = "Retorno Rápido • 18 ➔ 17";
+    titulo.textContent = `Devolver ${proc.sigla} ao ISGH`;
+    note.textContent = "Devolução da SEAFI para reanálise do ISGH via e-mail.";
+    textJust.value = "Processo retornado da SEAFI para reanálise e manifestação do ISGH.";
+    inputProt.value = `Despacho / E-mail SEAFI-ISGH em ${hoje}`;
+  } else if (tipo === "AVANCO_ISGH") {
+    kicker.textContent = "Envio Manual • Etapa 4";
+    titulo.textContent = `Enviar ${proc.sigla} ao ISGH`;
+    note.textContent = "Registre a solicitação de documentação complementar enviada ao ISGH por e-mail.";
+    textJust.value = "Solicitada documentação complementar ao ISGH via e-mail institucional. Aguardando retorno.";
+    inputProt.value = `E-mail enviado ao ISGH em ${hoje}`;
+  } else if (tipo === "AVANCO_ISGH_RETORNO") {
+    kicker.textContent = `Retorno Recebido • Etapa ${etapaDestino}`;
+    titulo.textContent = `Avançar ${proc.sigla} na Esteira`;
+    note.textContent = `Confirme o recebimento dos documentos do ISGH para avançar para ${ETAPAS_INFO[etapaDestino].nome}.`;
+    textJust.value = "Documentação recebida do ISGH por e-mail; processo devolvido à esteira interna.";
+    inputProt.value = `E-mail ISGH recebido em ${hoje}`;
+  } else {
+    kicker.textContent = "Movimentação";
+    titulo.textContent = `Movimentar ${proc.sigla}`;
+    note.textContent = "Confirme a etapa de destino e informe a justificativa.";
+    textJust.value = "Movimentação registrada para continuidade da tramitação.";
+    inputProt.value = `Registro em ${hoje}`;
+  }
+
+  document.getElementById("movimentoModal").classList.add("open");
+}
+
+function abrirModalMovimentoGenerico(procNum = null) {
+  const procInicial = procNum ? PROCESSOS.find((p) => p.num === procNum) : PROCESSOS[0];
+  if (!procInicial) return;
+
+  modalState.tipoMovimento = "MANUAL";
+  modalState.etapaFixa = null;
+
+  popularSelectProcessos(procInicial.num, false);
+  popularSelectEtapas(procInicial.etapaAtual, obterEtapaAnterior(procInicial.etapaAtual), false);
+
+  document.getElementById("movimentoModalKicker").textContent = "Controle da Esteira";
+  document.getElementById("movimentoModalTitulo").textContent = "Movimentar Carrinho";
+  document.getElementById("movimentoModalNote").textContent =
+    "Selecione o processo e a nova etapa (retorno ou avanço). A movimentação ficará salva no histórico.";
+  document.getElementById("inputJustificativa").value = "";
+  document.getElementById("inputProtocolo").value = "";
+
+  document.getElementById("movimentoModal").classList.add("open");
+}
+
+function fecharModalMovimento() {
+  document.getElementById("movimentoModal").classList.remove("open");
+}
+
+async function confirmarMovimentacao() {
+  const procNum = parseInt(document.getElementById("selectProcesso").value, 10);
+  const novaEtapa = parseInt(document.getElementById("selectEtapaDestino").value, 10);
+  const just = document.getElementById("inputJustificativa").value.trim();
+  const prot = document.getElementById("inputProtocolo").value.trim();
+
+  const proc = PROCESSOS.find((p) => p.num === procNum);
+  if (!proc) return;
+
+  let tipo = modalState.tipoMovimento;
+  if (tipo === "MANUAL") {
+    tipo = novaEtapa < proc.etapaAtual ? "RETORNO" : "AVANCO";
+  }
+
+  try {
+    await registrarMovimentacao(proc, novaEtapa, tipo, just, prot);
+    fecharModalMovimento();
+    mostrarToast(`Carrinho ${proc.num} (${proc.sigla}) movido para ${ETAPAS_INFO[novaEtapa].nome}.`, "success");
+  } catch (err) {
+    mostrarToast(err.message || "Erro ao registrar movimentação.", "error");
+  }
+}
+
+/* ==========================================================================
+   Modal de Histórico
+   ========================================================================== */
+
+async function abrirHistoricoModal() {
+  const tbody = document.getElementById("historyTableBody");
+  tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; padding: 20px;'>Carregando histórico...</td></tr>";
+  document.getElementById("historicoModal").classList.add("open");
+
+  let lista = [];
+  if (servidorAtivo) {
+    try {
+      const resp = await fetch("/api/historico", { cache: "no-store" });
+      if (resp.ok) lista = await resp.json();
+    } catch {
+      lista = historicoLocal;
+    }
+  } else {
+    lista = historicoLocal;
+  }
+
+  if (!lista || lista.length === 0) {
+    tbody.innerHTML =
+      "<tr><td colspan='5' style='text-align:center; color: var(--color-text-muted-dark); padding: 24px;'>Nenhuma movimentação registrada até o momento.</td></tr>";
+    return;
+  }
+
+  tbody.innerHTML = lista
+    .map((h) => {
+      const tipo = h.tipo_movimento || "MANUAL";
+      const rotulo = ROTULOS_TIPO_MOVIMENTO[tipo] || "Movimentação";
+      const isRetorno = tipo.includes("RETORNO");
+      const sigla = h.sigla ? ` (${escaparHtml(h.sigla)})` : "";
+
+      return `
+        <tr>
+          <td style="white-space:nowrap;">${escaparHtml(h.data_hora)}</td>
+          <td><strong>#${escaparHtml(h.processo_numero)}${sigla}</strong></td>
+          <td style="white-space:nowrap;">Etapa ${escaparHtml(h.etapa_origem ?? "-")} ➔ <strong>Etapa ${escaparHtml(h.etapa_destino)}</strong></td>
+          <td><span class="history-badge ${isRetorno ? "is-return" : ""}">${escaparHtml(rotulo)}</span></td>
+          <td>
+            ${h.justificativa ? escaparHtml(h.justificativa) : "<span style='color: var(--color-text-muted-dark);'>—</span>"}
+            ${h.protocolo ? `<br><small style="color: var(--color-text-muted-dark);">${escaparHtml(h.protocolo)}</small>` : ""}
+          </td>
+        </tr>
+      `;
+    })
+    .join("");
+}
+
+function fecharHistoricoModal() {
+  document.getElementById("historicoModal").classList.remove("open");
+}
+
+/* ==========================================================================
+   Consulta ao SUITE
+   ========================================================================== */
+
+async function atualizarViaSuite() {
+  const btn = document.getElementById("btnAtualizarSuite");
+  const label = document.getElementById("labelAtualizar");
+
+  if (!servidorAtivo) {
+    mostrarToast("Para consultar o SUITE, abra o painel usando o arquivo iniciar_painel.bat.", "error");
+    return;
+  }
+
+  btn.disabled = true;
+  btn.classList.add("is-loading");
+  label.textContent = "Consultando...";
+
+  try {
+    const resp = await fetch("/api/processos/atualizar-suite", { method: "POST" });
+    if (!resp.ok) throw new Error("Falha ao consultar o SUITE.");
+    const resultado = await resp.json();
+
+    await carregarProcessosDoServidor();
+    atualizarHorarioSync(formatarHorarioAtual());
+
+    if (resultado.atualizados > 0 && resultado.falhas === 0) {
+      mostrarToast(`SUITE consultado: ${resultado.atualizados} processo(s) atualizado(s).`, "success");
+    } else if (resultado.atualizados > 0) {
+      mostrarToast(
+        `Consulta parcial: ${resultado.atualizados} atualizado(s), ${resultado.falhas} não respondeu(ram).`,
+        "info"
+      );
+    } else if (resultado.preservados === PROCESSOS.length) {
+      mostrarToast("Todos os processos estão em etapa manual do ISGH e foram preservados.", "info");
+    } else {
+      mostrarToast("Não foi possível obter resposta do SUITE no momento. Tente novamente em instantes.", "error");
+    }
+  } catch (err) {
+    mostrarToast(err.message || "Erro ao consultar o SUITE.", "error");
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove("is-loading");
+    label.textContent = "Consultar SUITE";
+  }
+}
+
+/* ==========================================================================
+   Eventos Globais e Inicialização
+   ========================================================================== */
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    fecharModalMovimento();
+    fecharHistoricoModal();
+    fecharControleRapido();
+  }
+});
+
+document.addEventListener("click", (event) => {
+  const bar = document.getElementById("carQuickBar");
+  if (!bar || !bar.classList.contains("open")) return;
+  if (!bar.contains(event.target) && !event.target.closest(".f1-car-wrapper")) {
+    fecharControleRapido();
+  }
+});
+
+["movimentoModal", "historicoModal"].forEach((id) => {
+  const overlay = document.getElementById(id);
+  if (!overlay) return;
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) {
+      overlay.classList.remove("open");
+    }
+  });
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  construirGrade();
+  renderizarTudo();
+  verificarSistema();
+});

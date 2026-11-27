@@ -1,0 +1,88 @@
+/* ==========================================================================
+   Design Tokens — Baseado no Design System NESH®
+   Editorial suíço contemporâneo + superfícies areia/glass + acento #FFFF23
+   ========================================================================== */
+
+:root {
+  /* === CORES: MARCA, ACENTO E STATUS === */
+  --color-accent: #ffff23;
+  --color-accent-bright: #ffff69;
+  --color-status-active: #60d574;
+  --color-status-warning: #d97706;
+  --color-status-critical: #b91c1c;
+
+  /* === CORES: SUPERFÍCIES (TEMA CLARO — AREIA / GLASS) === */
+  --color-bg-canvas: #d5cfbe;
+  --color-surface-glass: rgba(223, 222, 206, 0.80);
+  --color-surface-sand: #dfdece;
+  --color-surface-sand-deep: #cecdbb;
+  --color-surface-warm: #e4e0ce;
+  --color-surface-cream: #ebeada;
+  --color-surface-hover: #c9c8ba;
+  --color-surface-hover-soft: #edecda;
+
+  /* === CORES: SUPERFÍCIES (TEMA ESCURO — MODAIS E CABEÇALHOS) === */
+  --color-dark-bg-start: #000000;
+  --color-dark-bg-end: #222222;
+  --color-dark-surface-glass: rgba(29, 29, 29, 0.78);
+  --color-dark-surface-item: rgba(57, 57, 57, 0.90);
+  --color-dark-surface-hover: rgba(94, 94, 94, 0.55);
+  --color-dark-scrim: rgba(0, 0, 0, 0.65);
+
+  /* === CORES: TEXTO === */
+  --color-text-primary: #000000;
+  --color-text-secondary: rgba(0, 0, 0, 0.70);
+  --color-text-tertiary: rgba(0, 0, 0, 0.50);
+  --color-text-inverse: #ffffff;
+  --color-text-inverse-soft: rgba(255, 255, 255, 0.88);
+  --color-text-muted-dark: #a6a6a6;
+
+  /* === CORES: BORDAS (SEM BOX-SHADOW) === */
+  --color-border-glass: rgba(255, 255, 255, 0.25);
+  --color-border-glass-strong: rgba(255, 255, 255, 0.40);
+  --color-border-glass-dark: rgba(255, 255, 255, 0.12);
+  --color-border-subtle: rgba(0, 0, 0, 0.10);
+  --color-border-button: rgba(54, 54, 54, 0.18);
+  --color-border-pill: rgba(0, 0, 0, 0.30);
+  --color-border-pill-inverse: rgba(255, 255, 255, 0.30);
+
+  /* === GRADIENTES === */
+  --gradient-h2-light: linear-gradient(266deg, #3d3d3d 11.86%, #000000 92.59%);
+  --gradient-h2-dark: linear-gradient(89deg, #d5d5d5 7.42%, #ffffff 95.11%);
+  --gradient-dark-section: linear-gradient(180deg, #000000, #222222 65%);
+  --gradient-popup-card: linear-gradient(201deg, #3b3d38, #222222 48%, #444444 98%);
+  --gradient-accent-text: linear-gradient(#ffff69, #ffff23);
+
+  /* === TIPOGRAFIA === */
+  --font-display: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* === RAIOS PROGRESSIVOS === */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 22px;
+  --radius-pill: 9999px;
+
+  /* === GLASSMORPHISM === */
+  --blur-xs: blur(8px);
+  --blur-sm: blur(10px);
+  --blur-md: blur(14px);
+  --blur-lg: blur(15px);
+
+  /* === MOTION === */
+  --dur-fast: 0.2s;
+  --dur-base: 0.3s;
+  --dur-slow: 0.4s;
+  --ease-ui: ease;
+  --ease-popup: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+
+  /* === Z-INDEX SEMÂNTICO === */
+  --z-base: 1;
+  --z-car: 10;
+  --z-action: 15;
+  --z-modal: 600;
+  --z-toast: 900;
+}

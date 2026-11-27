@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel de Aditivos — SESA/CE</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000000'/%3E%3Crect x='6' y='12' width='20' height='8' rx='4' fill='%23ffff23'/%3E%3Ccircle cx='11' cy='21' r='3' fill='%23ffffff'/%3E%3Ccircle cx='21' cy='21' r='3' fill='%23ffffff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./tokens.css">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+  <main class="page-shell">
+
+    <!-- CABEÇALHO PRINCIPAL -->
+    <header class="top-header">
+      <div class="brand-block">
+        <div class="brand-pills">
+          <span class="pill-label is-inverse">SESA / CE</span>
+          <span class="pill-label is-status" id="statusSistema">
+            <span class="status-dot" id="statusDot" aria-hidden="true"></span>
+            <span id="statusTexto">Verificando sistema...</span>
+          </span>
+          <span class="pill-label is-inverse" id="syncTime">Última atualização: --</span>
+        </div>
+        <h1 class="page-title">Painel de Aditivos</h1>
+        <p class="page-subtitle">Acompanhamento operacional dos termos aditivos de prorrogação contratual</p>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-dark" onclick="abrirModalMovimentoGenerico()">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h10a5 5 0 015 5v2M3 10l6 6m-6-6l6-6"/></svg>
+          Movimentar Carrinho
+        </button>
+        <button type="button" id="btnAtualizarSuite" class="btn btn-primary" onclick="atualizarViaSuite()">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span id="labelAtualizar">Consultar SUITE</span>
+        </button>
+        <button type="button" class="btn btn-dark" onclick="abrirHistoricoModal()">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Histórico
+        </button>
+      </div>
+    </header>
+
+    <!-- ESTEIRA DE ETAPAS -->
+    <section class="surface-panel track-panel" aria-label="Esteira de tramitação dos aditivos">
+      <table class="grid-container" id="gridTable">
+        <thead>
+          <tr>
+            <th class="th-aditivo" rowspan="2">ADITIVO</th>
+            <th class="th-fluxo-tipo th-fluxo-padrao">Fluxo Padrão</th>
+            <th class="th-step-num" data-col="1">1</th>
+            <th class="th-step-num" data-col="2">2</th>
+            <th class="th-step-num" data-col="3">3</th>
+            <th class="th-step-num" data-col="4">4</th>
+            <th class="th-step-num" data-col="5">5</th>
+            <th class="th-step-num" data-col="6">6</th>
+            <th class="th-step-num" data-col="7">7</th>
+            <th class="th-step-num" data-col="8">8</th>
+            <th class="th-step-num" data-col="9">9</th>
+            <th class="th-step-num" data-col="10">10</th>
+            <th class="th-step-num" data-col="11">11</th>
+            <th class="th-step-num" data-col="12">12</th>
+            <th class="th-step-num" data-col="13">13</th>
+            <th class="th-step-num" data-col="14">14</th>
+            <th class="th-step-num" data-col="15">15</th>
+            <th class="th-step-num" data-col="16">16</th>
+            <th class="th-step-num" data-col="17">17</th>
+            <th class="th-step-num" data-col="18">18</th>
+            <th class="th-step-num" data-col="20">20</th>
+            <th class="th-step-num" data-col="21">21</th>
+          </tr>
+          <tr>
+            <th class="th-fluxo-tipo th-fluxo-atual">Etapa Atual</th>
+            <th class="th-unit-tag bg-super" title="Superintendência Regional">Superin-<br>tendência</th>
+            <th class="th-unit-tag bg-seade" title="Secretaria Executiva de Atenção à Saúde">SEADE</th>
+            <th class="th-unit-tag bg-cocge" title="Coordenadoria de Contratos de Gestão">Cocge</th>
+            <th class="th-unit-tag bg-isgh" title="ISGH (Movimentação Manual via E-mail)">ISGH<br><small>(E-mail)</small></th>
+            <th class="th-unit-tag bg-cocge" title="Coordenadoria de Contratos de Gestão">Cocge</th>
+            <th class="th-unit-tag bg-cogeo" title="Coordenadoria de Gestão Orçamentária">Cogeo</th>
+            <th class="th-unit-tag bg-cocge" title="Coordenadoria de Contratos de Gestão">Cocge</th>
+            <th class="th-unit-tag bg-super" title="Superintendência Regional">Superin-<br>tendência</th>
+            <th class="th-unit-tag bg-cocge" title="Coordenadoria de Contratos de Gestão">Cocge</th>
+            <th class="th-unit-tag bg-cogco" title="Coordenadoria Financeira/Contábil">Cogco</th>
+            <th class="th-unit-tag bg-spjur" title="Superadoria Jurídica">SPJUR</th>
+            <th class="th-unit-tag bg-seafi" title="Secretaria Executiva Administrativo-Financeira">SEAFI</th>
+            <th class="th-unit-tag bg-cocge" title="Coordenadoria de Contratos de Gestão">Cocge</th>
+            <th class="th-unit-tag bg-sepgi" title="Secretaria Executiva de Planejamento e Gestão Interna">SEPGI</th>
+            <th class="th-unit-tag bg-spjur" title="Superadoria Jurídica">SPJUR</th>
+            <th class="th-unit-tag bg-cocge" title="Coordenadoria de Contratos de Gestão">Cocge</th>
+            <th class="th-unit-tag bg-isgh" title="ISGH (Movimentação Manual via E-mail)">ISGH<br><small>(E-mail)</small></th>
+            <th class="th-unit-tag bg-seafi" title="Secretaria Executiva Administrativo-Financeira">SEAFI</th>
+            <th class="th-unit-tag bg-spjur" title="Superadoria Jurídica">SPJUR</th>
+            <th class="th-unit-tag bg-casaciv" title="Casa Civil do Estado do Ceará">CasaCiv</th>
+          </tr>
+        </thead>
+        <tbody id="gridBody"></tbody>
+      </table>
+    </section>
+
+    <!-- SITUAÇÃO ATUAL DOS PROCESSOS -->
+    <section aria-label="Situação atual dos processos">
+      <div class="section-header">
+        <div>
+          <span class="pill-label">Resumo Operacional</span>
+          <h2 class="section-heading" style="margin-top: 8px;">Situação Atual dos Processos</h2>
+          <p class="section-sub">Setor em análise, tempo de permanência e ações rápidas</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="status-cards-grid" id="statusCardsContainer"></section>
+
+    <!-- LEGENDA -->
+    <footer class="surface-panel legend-row">
+      <strong style="color: var(--color-text-primary);">Legenda:</strong>
+      <span class="legend-item"><span class="legend-dot bg-super"></span> Superintendência</span>
+      <span class="legend-item"><span class="legend-dot bg-seade"></span> SEADE</span>
+      <span class="legend-item"><span class="legend-dot bg-cocge"></span> Cocge</span>
+      <span class="legend-item"><span class="legend-dot bg-isgh"></span> ISGH (Etapas 4 e 17 • E-mail)</span>
+      <span class="legend-item"><span class="legend-dot bg-cogeo"></span> Cogeo</span>
+      <span class="legend-item"><span class="legend-dot bg-cogco"></span> Cogco</span>
+      <span class="legend-item"><span class="legend-dot bg-spjur"></span> SPJUR</span>
+      <span class="legend-item"><span class="legend-dot bg-seafi"></span> SEAFI (Etapas 12 e 18)</span>
+      <span class="legend-item"><span class="legend-dot bg-sepgi"></span> SEPGI</span>
+      <span class="legend-item"><span class="legend-dot bg-casaciv"></span> Casa Civil</span>
+    </footer>
+
+  </main>
+
+  <!-- MODAL: MOVIMENTAR / RETORNAR CARRINHO -->
+  <div class="modal-overlay" id="movimentoModal" role="dialog" aria-modal="true" aria-labelledby="movimentoModalTitulo">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="modal-kicker" id="movimentoModalKicker">Movimentação</div>
+          <h3 class="modal-title" id="movimentoModalTitulo">Movimentar Carrinho</h3>
+        </div>
+        <button type="button" class="modal-close" aria-label="Fechar janela" onclick="fecharModalMovimento()">
+          <span class="modal-close-bar"></span>
+          <span class="modal-close-bar"></span>
+        </button>
+      </div>
+
+      <div class="modal-note" id="movimentoModalNote">
+        Escolha o carrinho, a etapa de destino e registre o motivo da movimentação.
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="selectProcesso">Carrinho / Processo</label>
+          <select id="selectProcesso" class="form-control" onchange="aoTrocarProcessoModal()"></select>
+        </div>
+
+        <div class="form-group">
+          <label for="selectEtapaDestino">Etapa de Destino</label>
+          <select id="selectEtapaDestino" class="form-control"></select>
+        </div>
+
+        <div class="form-group">
+          <label for="inputJustificativa">Justificativa (opcional)</label>
+          <textarea id="inputJustificativa" class="form-control" rows="3" placeholder="Se desejar, descreva o motivo da movimentação..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="inputProtocolo">Protocolo / E-mail / Despacho (opcional)</label>
+          <input type="text" id="inputProtocolo" class="form-control" placeholder="Ex: E-mail enviado ao ISGH">
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-dark" onclick="fecharModalMovimento()">Cancelar</button>
+        <button type="button" class="btn btn-primary" onclick="confirmarMovimentacao()">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: HISTÓRICO DE MOVIMENTAÇÕES -->
+  <div class="modal-overlay" id="historicoModal" role="dialog" aria-modal="true" aria-labelledby="historicoModalTitulo">
+    <div class="modal-card is-wide">
+      <div class="modal-header">
+        <div>
+          <div class="modal-kicker">Registro Cronológico</div>
+          <h3 class="modal-title" id="historicoModalTitulo">Histórico de Movimentações</h3>
+        </div>
+        <button type="button" class="modal-close" aria-label="Fechar janela" onclick="fecharHistoricoModal()">
+          <span class="modal-close-bar"></span>
+          <span class="modal-close-bar"></span>
+        </button>
+      </div>
+
+      <div class="modal-body modal-scroll">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Data / Hora</th>
+              <th>Carrinho</th>
+              <th>Trajeto</th>
+              <th>Tipo</th>
+              <th>Justificativa / Referência</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" onclick="fecharHistoricoModal()">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTROLE RÁPIDO DO CARRINHO (RETORNAR / AVANÇAR) -->
+  <div class="car-quick-bar" id="carQuickBar" role="dialog" aria-label="Controle rápido do carrinho" aria-hidden="true">
+    <div class="car-quick-header">
+      <div class="car-quick-title-wrap">
+        <span class="car-quick-num" id="quickCarNum">1</span>
+        <div>
+          <div class="car-quick-title" id="quickCarTitle">HGWA</div>
+          <div class="car-quick-stage" id="quickCarStage">Etapa 3 • SESA/COCGE</div>
+        </div>
+      </div>
+      <button type="button" class="modal-close car-quick-close" aria-label="Fechar controle" onclick="fecharControleRapido()">
+        <span class="modal-close-bar"></span>
+        <span class="modal-close-bar"></span>
+      </button>
+    </div>
+    <div class="car-quick-actions">
+      <button type="button" class="btn btn-dark" id="btnQuickRetornar" onclick="moverPassoRapido(-1)">
+        ← Retornar
+      </button>
+      <button type="button" class="btn btn-primary" id="btnQuickAvancar" onclick="moverPassoRapido(1)">
+        Avançar →
+      </button>
+      <button type="button" class="btn btn-dark btn-sm" id="btnQuickEscolher" onclick="abrirModalDoControleRapido()">
+        Escolher etapa...
+      </button>
+    </div>
+  </div>
+
+  <!-- TOASTS -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

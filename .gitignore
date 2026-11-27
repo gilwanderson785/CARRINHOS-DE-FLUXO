@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Dados locais (recriado automaticamente pelo servidor)
+carrinhos.db
+carrinhos.db-journal
+carrinhos.db-wal
+carrinhos.db-shm
+
+# Sistema operacional e ambiente
+.env
+.DS_Store
+Thumbs.db
