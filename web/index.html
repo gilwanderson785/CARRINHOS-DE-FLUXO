@@ -152,13 +152,47 @@
 
       <div class="modal-body">
         <div class="form-group">
-          <label for="selectProcesso">Carrinho / Processo</label>
-          <select id="selectProcesso" class="form-control" onchange="aoTrocarProcessoModal()"></select>
+          <label id="labelSelectProcesso">Carrinho / Processo</label>
+          <input type="hidden" id="selectProcesso" value="">
+          <div class="cselect" id="cselectProcesso" data-disabled="false">
+            <button
+              type="button"
+              class="cselect-trigger"
+              id="cselectProcessoTrigger"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              aria-labelledby="labelSelectProcesso cselectProcessoTrigger"
+              onclick="toggleCustomSelect('cselectProcesso')"
+            >
+              <span class="cselect-value" id="cselectProcessoValue"></span>
+              <svg class="cselect-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M5.5 7.75L10 12.25L14.5 7.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div class="cselect-menu" id="cselectProcessoMenu" role="listbox"></div>
+          </div>
         </div>
 
         <div class="form-group">
-          <label for="selectEtapaDestino">Etapa de Destino</label>
-          <select id="selectEtapaDestino" class="form-control"></select>
+          <label id="labelSelectEtapa">Etapa de Destino</label>
+          <input type="hidden" id="selectEtapaDestino" value="">
+          <div class="cselect" id="cselectEtapaDestino" data-disabled="false">
+            <button
+              type="button"
+              class="cselect-trigger"
+              id="cselectEtapaDestinoTrigger"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              aria-labelledby="labelSelectEtapa cselectEtapaDestinoTrigger"
+              onclick="toggleCustomSelect('cselectEtapaDestino')"
+            >
+              <span class="cselect-value" id="cselectEtapaDestinoValue"></span>
+              <svg class="cselect-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M5.5 7.75L10 12.25L14.5 7.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div class="cselect-menu" id="cselectEtapaDestinoMenu" role="listbox"></div>
+          </div>
         </div>
 
         <div class="form-group">

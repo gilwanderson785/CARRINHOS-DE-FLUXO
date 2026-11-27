@@ -776,37 +776,174 @@ function abrirModalDoControleRapido() {
    Modal de Movimentação (Unificado: Retorno, Avanço e Atalhos ISGH)
    ========================================================================== */
 
-function popularSelectProcessos(procNumSelecionado = null, travar = false) {
-  const selectProc = document.getElementById("selectProcesso");
-  selectProc.innerHTML = PROCESSOS.map(
-    (p) => `<option value="${p.num}">${p.num} — ${p.sigla} (Etapa ${p.etapaAtual}) • ${p.nup}</option>`
-  ).join("");
-  if (procNumSelecionado) {
-    selectProc.value = String(procNumSelecionado);
+const SVG_CHECK_ICON = `
+  <svg class="cselect-check" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+    <path d="M4.5 10.5L8.2 14.2L15.5 6.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+`;
+
+function fecharTodosCustomSelects(excetoId = null) {
+  document.querySelectorAll(".cselect.is-open").forEach((el) => {
+    if (excetoId && el.id === excetoId) return;
+    el.classList.remove("is-open");
+    const trigger = el.querySelector(".cselect-trigger");
+    if (trigger) trigger.setAttribute("aria-expanded", "false");
+  });
+}
+
+function toggleCustomSelect(id) {
+  const root = document.getElementById(id);
+  if (!root || root.dataset.disabled === "true") return;
+
+  const vaiAbrir = !root.classList.contains("is-open");
+  fecharTodosCustomSelects(vaiAbrir ? id : null);
+
+  root.classList.toggle("is-open", vaiAbrir);
+  const trigger = root.querySelector(".cselect-trigger");
+  if (trigger) trigger.setAttribute("aria-expanded", String(vaiAbrir));
+
+  if (vaiAbrir) {
+    const selecionado = root.querySelector(".cselect-option.is-selected");
+    if (selecionado) {
+      selecionado.scrollIntoView({ block: "nearest" });
+    }
   }
-  selectProc.disabled = travar;
+}
+
+function renderizarConteudoProcessoSelect(p) {
+  return `
+    <span class="cselect-car-badge" style="background-color: ${escaparHtml(p.corBox)};">${p.num}</span>
+    <span class="cselect-proc-info">
+      <span class="cselect-proc-sigla">${escaparHtml(p.sigla)}</span>
+      <span class="cselect-stage-pill">Etapa ${p.etapaAtual}</span>
+      <span class="cselect-proc-nup">${escaparHtml(p.nup)}</span>
+    </span>
+  `;
+}
+
+function renderizarConteudoEtapaSelect(etapaDestino, etapaAtual) {
+  const isRetorno = etapaDestino < etapaAtual;
+  const badgeClass = isRetorno ? "is-return" : "is-advance";
+  const badgeTexto = isRetorno ? "↩ Retornar" : "➔ Avançar";
+  return `
+    <span class="cselect-dir-pill ${badgeClass}">${badgeTexto}</span>
+    <span class="cselect-etapa-nome">${escaparHtml(ETAPAS_INFO[etapaDestino].nome)}</span>
+  `;
+}
+
+function selecionarProcessoCustom(procNum) {
+  const proc = PROCESSOS.find((p) => p.num === procNum);
+  if (!proc) return;
+
+  document.getElementById("selectProcesso").value = String(proc.num);
+  document.getElementById("cselectProcessoValue").innerHTML = renderizarConteudoProcessoSelect(proc);
+
+  document.querySelectorAll("#cselectProcessoMenu .cselect-option").forEach((btn) => {
+    const ativo = Number(btn.dataset.value) === proc.num;
+    btn.classList.toggle("is-selected", ativo);
+    btn.setAttribute("aria-selected", String(ativo));
+  });
+
+  fecharTodosCustomSelects();
+  aoTrocarProcessoModal();
+}
+
+function selecionarEtapaCustom(etapaDestino, etapaAtual) {
+  if (!ETAPAS_INFO[etapaDestino]) return;
+
+  document.getElementById("selectEtapaDestino").value = String(etapaDestino);
+  document.getElementById("cselectEtapaDestinoValue").innerHTML = renderizarConteudoEtapaSelect(
+    etapaDestino,
+    etapaAtual
+  );
+
+  document.querySelectorAll("#cselectEtapaDestinoMenu .cselect-option").forEach((btn) => {
+    const ativo = Number(btn.dataset.value) === etapaDestino;
+    btn.classList.toggle("is-selected", ativo);
+    btn.setAttribute("aria-selected", String(ativo));
+  });
+
+  fecharTodosCustomSelects();
+}
+
+function popularSelectProcessos(procNumSelecionado = null, travar = false) {
+  const inputProc = document.getElementById("selectProcesso");
+  const root = document.getElementById("cselectProcesso");
+  const trigger = document.getElementById("cselectProcessoTrigger");
+  const valueEl = document.getElementById("cselectProcessoValue");
+  const menuEl = document.getElementById("cselectProcessoMenu");
+
+  const selecionado =
+    PROCESSOS.find((p) => p.num === procNumSelecionado) || PROCESSOS[0];
+
+  inputProc.value = selecionado ? String(selecionado.num) : "";
+  root.dataset.disabled = String(Boolean(travar));
+  trigger.disabled = Boolean(travar);
+
+  if (selecionado) {
+    valueEl.innerHTML = renderizarConteudoProcessoSelect(selecionado);
+  }
+
+  menuEl.innerHTML = PROCESSOS.map((p) => {
+    const isSel = selecionado && p.num === selecionado.num;
+    return `
+      <button
+        type="button"
+        class="cselect-option ${isSel ? "is-selected" : ""}"
+        role="option"
+        aria-selected="${isSel}"
+        data-value="${p.num}"
+        onclick="selecionarProcessoCustom(${p.num})"
+      >
+        <span class="cselect-option-main">${renderizarConteudoProcessoSelect(p)}</span>
+        ${SVG_CHECK_ICON}
+      </button>
+    `;
+  }).join("");
 }
 
 function popularSelectEtapas(etapaAtual, etapaSugerida = null, travar = false) {
-  const selectDestino = document.getElementById("selectEtapaDestino");
+  const inputDestino = document.getElementById("selectEtapaDestino");
+  const root = document.getElementById("cselectEtapaDestino");
+  const trigger = document.getElementById("cselectEtapaDestinoTrigger");
+  const valueEl = document.getElementById("cselectEtapaDestinoValue");
+  const menuEl = document.getElementById("cselectEtapaDestinoMenu");
+
   const opcoes = COLUNAS_STEPS.filter((s) => s !== etapaAtual);
 
-  selectDestino.innerHTML = opcoes
+  const destinoPadrao =
+    etapaSugerida && etapaSugerida !== etapaAtual && opcoes.includes(etapaSugerida)
+      ? etapaSugerida
+      : opcoes.includes(obterEtapaAnterior(etapaAtual))
+        ? obterEtapaAnterior(etapaAtual)
+        : opcoes[0];
+
+  inputDestino.value = destinoPadrao !== undefined ? String(destinoPadrao) : "";
+  root.dataset.disabled = String(Boolean(travar));
+  trigger.disabled = Boolean(travar);
+
+  if (destinoPadrao !== undefined) {
+    valueEl.innerHTML = renderizarConteudoEtapaSelect(destinoPadrao, etapaAtual);
+  }
+
+  menuEl.innerHTML = opcoes
     .map((s) => {
-      const direcao = s < etapaAtual ? "↩ Retornar para" : "➔ Avançar para";
-      return `<option value="${s}">${direcao} ${ETAPAS_INFO[s].nome}</option>`;
+      const isSel = s === destinoPadrao;
+      return `
+        <button
+          type="button"
+          class="cselect-option ${isSel ? "is-selected" : ""}"
+          role="option"
+          aria-selected="${isSel}"
+          data-value="${s}"
+          onclick="selecionarEtapaCustom(${s}, ${etapaAtual})"
+        >
+          <span class="cselect-option-main">${renderizarConteudoEtapaSelect(s, etapaAtual)}</span>
+          ${SVG_CHECK_ICON}
+        </button>
+      `;
     })
     .join("");
-
-  const destinoPadrao =
-    etapaSugerida && etapaSugerida !== etapaAtual
-      ? etapaSugerida
-      : obterEtapaAnterior(etapaAtual);
-
-  if (opcoes.includes(destinoPadrao)) {
-    selectDestino.value = String(destinoPadrao);
-  }
-  selectDestino.disabled = travar;
 }
 
 function aoTrocarProcessoModal() {
@@ -894,6 +1031,7 @@ function abrirModalMovimentoGenerico(procNum = null) {
 }
 
 function fecharModalMovimento() {
+  fecharTodosCustomSelects();
   document.getElementById("movimentoModal").classList.remove("open");
 }
 
@@ -1226,6 +1364,10 @@ async function atualizarViaSuite() {
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
+    if (document.querySelector(".cselect.is-open")) {
+      fecharTodosCustomSelects();
+      return;
+    }
     fecharModalMovimento();
     fecharHistoricoModal();
     fecharControleRapido();
@@ -1233,6 +1375,10 @@ document.addEventListener("keydown", (event) => {
 });
 
 document.addEventListener("click", (event) => {
+  if (!event.target.closest(".cselect")) {
+    fecharTodosCustomSelects();
+  }
+
   const bar = document.getElementById("carQuickBar");
   if (!bar || !bar.classList.contains("open")) return;
   if (!bar.contains(event.target) && !event.target.closest(".f1-car-wrapper")) {
