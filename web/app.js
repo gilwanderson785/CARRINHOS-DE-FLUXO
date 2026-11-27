@@ -35,6 +35,7 @@ const ROTULOS_TIPO_MOVIMENTO = {
   RETORNO:             "Retorno de Etapa",
   AVANCO:              "Avanço de Etapa",
   MANUAL:              "Movimentação",
+  SUITE:               "Consulta SUITE",
 };
 
 // Carga padrão utilizada caso o painel seja aberto offline sem o servidor local
@@ -188,6 +189,8 @@ async function carregarEstadoNuvem(semearSeVazio = false) {
           num: p.num,
           etapaAtual: p.etapaAtual,
           unidadeAtual: p.unidadeAtual,
+          permanencia: p.permanencia,
+          statusNivel: p.statusNivel,
           ultimaNota: p.ultimaNota || null,
         };
       });
@@ -215,6 +218,8 @@ async function carregarEstadoNuvem(semearSeVazio = false) {
     if (item && ETAPAS_INFO[item.etapaAtual]) {
       proc.etapaAtual = item.etapaAtual;
       proc.unidadeAtual = item.unidadeAtual || obterUnidadePorEtapa(item.etapaAtual);
+      if (item.permanencia) proc.permanencia = item.permanencia;
+      if (item.statusNivel) proc.statusNivel = item.statusNivel;
       proc.ultimaNota = item.ultimaNota || null;
     }
   });
@@ -242,6 +247,8 @@ async function salvarMovimentacaoNuvem(proc, etapaOrigem, novaEtapa, tipoMov, ju
     num: proc.num,
     etapaAtual: novaEtapa,
     unidadeAtual: obterUnidadePorEtapa(novaEtapa),
+    permanencia: proc.permanencia,
+    statusNivel: proc.statusNivel,
     ultimaNota: nota,
   };
 
@@ -974,29 +981,223 @@ function fecharHistoricoModal() {
 }
 
 /* ==========================================================================
-   Consulta ao SUITE
+   Consulta ao SUITE (sob demanda ao clicar no botão)
    ========================================================================== */
+
+const SUITE_API_URL = "https://suite.prod.papel-zero.suite.ce.gov.br";
+const ETAPAS_MANUAIS_ISGH = new Set([4, 17]);
+
+function mapearStatusSuite(statusTexto) {
+  const texto = String(statusTexto || "").toLowerCase();
+  if (texto.includes("cocge")) return { etapa: 3, unidade: obterUnidadePorEtapa(3) };
+  if (texto.includes("seade")) return { etapa: 2, unidade: obterUnidadePorEtapa(2) };
+  if (texto.includes("cogeo")) return { etapa: 6, unidade: obterUnidadePorEtapa(6) };
+  if (texto.includes("cogco")) return { etapa: 10, unidade: obterUnidadePorEtapa(10) };
+  if (texto.includes("spjur")) return { etapa: 11, unidade: obterUnidadePorEtapa(11) };
+  if (texto.includes("seafi")) return { etapa: 12, unidade: obterUnidadePorEtapa(12) };
+  if (texto.includes("sepgi")) return { etapa: 14, unidade: obterUnidadePorEtapa(14) };
+  if (texto.includes("casa civil") || texto.includes("casaciv")) return { etapa: 21, unidade: obterUnidadePorEtapa(21) };
+  return { etapa: 1, unidade: obterUnidadePorEtapa(1) };
+}
+
+function formatarPermanenciaSuite(itemHistorico) {
+  let diffMs = null;
+  if (itemHistorico && typeof itemHistorico.permanency === "number" && itemHistorico.permanency > 0) {
+    diffMs = itemHistorico.permanency;
+  } else if (itemHistorico && itemHistorico.date) {
+    const dt = new Date(itemHistorico.date);
+    if (!Number.isNaN(dt.getTime())) {
+      diffMs = Math.max(0, Date.now() - dt.getTime());
+    }
+  }
+  if (diffMs === null) return null;
+
+  const totalMin = Math.floor(diffMs / 60000);
+  const dias = Math.floor(totalMin / (60 * 24));
+  const horas = Math.floor((totalMin % (60 * 24)) / 60);
+  const mins = totalMin % 60;
+
+  const diasStr = String(dias).padStart(2, "0");
+  const horasStr = String(horas).padStart(2, "0");
+  const minsStr = String(mins).padStart(2, "0");
+
+  let nivel = "normal";
+  if (dias >= 7) nivel = "critical";
+  else if (dias >= 3) nivel = "warning";
+
+  return {
+    texto: `${diasStr} dias ${horasStr}h ${minsStr}m`,
+    nivel,
+  };
+}
+
+async function consultarProcessoNoSuite(proc) {
+  const digits = String(proc.nup || "").replace(/\D/g, "");
+  if (!digits) return null;
+
+  const respBusca = await fetch(`${SUITE_API_URL}/process/search/filters`, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json;charset=UTF-8",
+    },
+    body: JSON.stringify({
+      nup: digits,
+      page: 1,
+      order_by: { date: "desc" },
+      paginator_count: 5,
+    }),
+  });
+
+  if (!respBusca.ok) throw new Error(`Busca HTTP ${respBusca.status}`);
+  const dadosBusca = await respBusca.json();
+  const resultados = dadosBusca && Array.isArray(dadosBusca.results) ? dadosBusca.results : [];
+  if (resultados.length === 0) return null;
+
+  const pid = resultados[0].id;
+  const respHist = await fetch(`${SUITE_API_URL}/process/public-history/${pid}/`, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+  });
+
+  if (!respHist.ok) throw new Error(`Histórico HTTP ${respHist.status}`);
+  const dadosHist = await respHist.json();
+  const history = dadosHist && Array.isArray(dadosHist.history) ? dadosHist.history : [];
+  if (history.length === 0) return null;
+
+  const ultimo = history[0];
+  const { etapa, unidade } = mapearStatusSuite(ultimo.status);
+  const perm = formatarPermanenciaSuite(ultimo);
+
+  return {
+    etapa,
+    unidade,
+    statusBruto: ultimo.status || "",
+    permanencia: perm ? perm.texto : proc.permanencia,
+    statusNivel: perm ? perm.nivel : proc.statusNivel,
+  };
+}
+
+async function sincronizarSuiteDiretoNoNavegador() {
+  let atualizados = 0;
+  let preservados = 0;
+  let falhas = 0;
+
+  const tarefas = PROCESSOS.map(async (proc) => {
+    if (ETAPAS_MANUAIS_ISGH.has(proc.etapaAtual)) {
+      preservados += 1;
+      return;
+    }
+
+    try {
+      const info = await consultarProcessoNoSuite(proc);
+      if (!info) {
+        falhas += 1;
+        return;
+      }
+
+      const etapaAnterior = proc.etapaAtual;
+      proc.etapaAtual = info.etapa;
+      proc.unidadeAtual = info.unidade;
+      proc.permanencia = info.permanencia;
+      proc.statusNivel = info.statusNivel;
+
+      if (nuvemAtiva) {
+        const agoraIso = new Date().toISOString();
+        await fetch(`${firebaseBaseUrl}/painel/processos/${proc.num}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            num: proc.num,
+            etapaAtual: proc.etapaAtual,
+            unidadeAtual: proc.unidadeAtual,
+            permanencia: proc.permanencia,
+            statusNivel: proc.statusNivel,
+            ultimaNota: proc.ultimaNota || null,
+          }),
+        });
+
+        if (etapaAnterior !== info.etapa) {
+          await fetch(`${firebaseBaseUrl}/painel/historico.json`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              processo_numero: proc.num,
+              sigla: proc.sigla,
+              etapa_origem: etapaAnterior,
+              etapa_destino: info.etapa,
+              tipo_movimento: "SUITE",
+              justificativa: info.statusBruto || "Atualizado via SUITE",
+              protocolo: proc.nup,
+              data_hora: new Date().toLocaleString("pt-BR"),
+              criado_em: agoraIso,
+            }),
+          });
+        }
+      }
+
+      atualizados += 1;
+    } catch (err) {
+      falhas += 1;
+      console.warn(`[SUITE] Falha ao consultar ${proc.nup}:`, err);
+    }
+  });
+
+  await Promise.all(tarefas);
+
+  if (atualizados > 0) {
+    const agoraIso = new Date().toISOString();
+    const agoraTexto = formatarHorarioAtual();
+
+    if (nuvemAtiva) {
+      await fetch(`${firebaseBaseUrl}/painel/meta.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ultimaAtualizacao: agoraIso,
+          ultimaAtualizacaoTexto: agoraTexto,
+        }),
+      });
+      ultimaAtualizacaoNuvem = agoraIso;
+    }
+
+    try {
+      const dados = PROCESSOS.map((p) => ({
+        num: p.num,
+        etapaAtual: p.etapaAtual,
+        ultimaNota: p.ultimaNota,
+      }));
+      localStorage.setItem("sesa_aditivos_estado_v2", JSON.stringify(dados));
+    } catch {
+      // Ignora erro de storage local
+    }
+
+    atualizarHorarioSync(agoraTexto);
+    renderizarTudo();
+  }
+
+  return { atualizados, preservados, falhas };
+}
 
 async function atualizarViaSuite() {
   const btn = document.getElementById("btnAtualizarSuite");
   const label = document.getElementById("labelAtualizar");
-
-  if (!servidorAtivo) {
-    mostrarToast("Para consultar o SUITE, abra o painel usando o arquivo iniciar_painel.bat.", "error");
-    return;
-  }
 
   btn.disabled = true;
   btn.classList.add("is-loading");
   label.textContent = "Consultando...";
 
   try {
-    const resp = await fetch("/api/processos/atualizar-suite", { method: "POST" });
-    if (!resp.ok) throw new Error("Falha ao consultar o SUITE.");
-    const resultado = await resp.json();
-
-    await carregarProcessosDoServidor();
-    atualizarHorarioSync(formatarHorarioAtual());
+    let resultado;
+    if (servidorAtivo) {
+      const resp = await fetch("/api/processos/atualizar-suite", { method: "POST" });
+      if (!resp.ok) throw new Error("Falha ao consultar o SUITE.");
+      resultado = await resp.json();
+      await carregarProcessosDoServidor();
+      atualizarHorarioSync(formatarHorarioAtual());
+    } else {
+      resultado = await sincronizarSuiteDiretoNoNavegador();
+    }
 
     if (resultado.atualizados > 0 && resultado.falhas === 0) {
       mostrarToast(`SUITE consultado: ${resultado.atualizados} processo(s) atualizado(s).`, "success");
