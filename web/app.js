@@ -51,6 +51,10 @@ let PROCESSOS = [
 
 let historicoLocal = [];
 let servidorAtivo = false;
+let nuvemAtiva = false;
+let firebaseBaseUrl = "";
+let ultimaAtualizacaoNuvem = "";
+let intervaloSyncNuvem = null;
 
 // Estado controlado do modal de movimentação e do controle rápido
 const modalState = {
@@ -115,6 +119,11 @@ function formatarHorarioAtual() {
    Conexão com o Servidor e Persistência
    ========================================================================== */
 
+function obterFirebaseBaseUrl() {
+  const bruto = (window.PAINEL_CONFIG && window.PAINEL_CONFIG.firebaseDbUrl) || "";
+  return String(bruto).trim().replace(/\/+$/, "");
+}
+
 async function verificarSistema() {
   const dot = document.getElementById("statusDot");
   const texto = document.getElementById("statusTexto");
@@ -125,6 +134,7 @@ async function verificarSistema() {
       const data = await resp.json();
       if (data.online) {
         servidorAtivo = true;
+        nuvemAtiva = false;
         dot.classList.remove("is-offline");
         texto.textContent = "Sistema funcionando";
         await carregarProcessosDoServidor();
@@ -132,14 +142,184 @@ async function verificarSistema() {
       }
     }
   } catch {
-    // Fallback para modo local caso o HTML seja aberto diretamente sem o servidor
+    // Sem servidor Python no mesmo domínio — tenta sincronização em nuvem (Firebase)
+  }
+
+  firebaseBaseUrl = obterFirebaseBaseUrl();
+  if (firebaseBaseUrl) {
+    try {
+      const ok = await carregarEstadoNuvem(true);
+      if (ok) {
+        servidorAtivo = false;
+        nuvemAtiva = true;
+        dot.classList.remove("is-offline");
+        texto.textContent = "Sincronizado na nuvem";
+        iniciarSincronizacaoAutomaticaNuvem();
+        return;
+      }
+    } catch (err) {
+      console.warn("Falha ao conectar ao banco na nuvem:", err);
+    }
   }
 
   servidorAtivo = false;
+  nuvemAtiva = false;
   dot.classList.add("is-offline");
   texto.textContent = "Modo local (sem servidor)";
   carregarEstadoLocal();
   renderizarTudo();
+}
+
+async function carregarEstadoNuvem(semearSeVazio = false) {
+  if (!firebaseBaseUrl) return false;
+
+  const resp = await fetch(`${firebaseBaseUrl}/painel.json`, { cache: "no-store" });
+  if (!resp.ok) {
+    throw new Error(`HTTP ${resp.status}`);
+  }
+
+  const dados = await resp.json();
+
+  if (!dados || !dados.processos) {
+    if (semearSeVazio) {
+      const processosIniciais = {};
+      PROCESSOS.forEach((p) => {
+        processosIniciais[String(p.num)] = {
+          num: p.num,
+          etapaAtual: p.etapaAtual,
+          unidadeAtual: p.unidadeAtual,
+          ultimaNota: p.ultimaNota || null,
+        };
+      });
+      const agoraIso = new Date().toISOString();
+      await fetch(`${firebaseBaseUrl}/painel.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          processos: processosIniciais,
+          meta: {
+            ultimaAtualizacao: agoraIso,
+            ultimaAtualizacaoTexto: formatarHorarioAtual(),
+          },
+        }),
+      });
+      ultimaAtualizacaoNuvem = agoraIso;
+    }
+    renderizarTudo();
+    return true;
+  }
+
+  const mapa = dados.processos;
+  PROCESSOS.forEach((proc) => {
+    const item = Array.isArray(mapa) ? mapa[proc.num] : mapa[String(proc.num)];
+    if (item && ETAPAS_INFO[item.etapaAtual]) {
+      proc.etapaAtual = item.etapaAtual;
+      proc.unidadeAtual = item.unidadeAtual || obterUnidadePorEtapa(item.etapaAtual);
+      proc.ultimaNota = item.ultimaNota || null;
+    }
+  });
+
+  if (dados.meta) {
+    ultimaAtualizacaoNuvem = dados.meta.ultimaAtualizacao || "";
+    if (dados.meta.ultimaAtualizacaoTexto) {
+      atualizarHorarioSync(dados.meta.ultimaAtualizacaoTexto);
+    }
+  }
+
+  renderizarTudo();
+  return true;
+}
+
+async function salvarMovimentacaoNuvem(proc, etapaOrigem, novaEtapa, tipoMov, just, prot) {
+  const agoraIso = new Date().toISOString();
+  const agoraTexto = formatarHorarioAtual();
+  const nota =
+    (novaEtapa === 4 || novaEtapa === 17) && just
+      ? { texto: just, protocolo: prot, dataHora: new Date().toLocaleString("pt-BR") }
+      : null;
+
+  const payloadProc = {
+    num: proc.num,
+    etapaAtual: novaEtapa,
+    unidadeAtual: obterUnidadePorEtapa(novaEtapa),
+    ultimaNota: nota,
+  };
+
+  const respProc = await fetch(`${firebaseBaseUrl}/painel/processos/${proc.num}.json`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payloadProc),
+  });
+
+  if (!respProc.ok) {
+    throw new Error("Não foi possível salvar na nuvem. Verifique as regras do Firebase.");
+  }
+
+  const entradaHistorico = {
+    processo_numero: proc.num,
+    sigla: proc.sigla,
+    etapa_origem: etapaOrigem,
+    etapa_destino: novaEtapa,
+    tipo_movimento: tipoMov,
+    justificativa: just,
+    protocolo: prot,
+    data_hora: new Date().toLocaleString("pt-BR"),
+    criado_em: agoraIso,
+  };
+
+  await Promise.all([
+    fetch(`${firebaseBaseUrl}/painel/historico.json`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(entradaHistorico),
+    }),
+    fetch(`${firebaseBaseUrl}/painel/meta.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ultimaAtualizacao: agoraIso,
+        ultimaAtualizacaoTexto: agoraTexto,
+      }),
+    }),
+  ]);
+
+  ultimaAtualizacaoNuvem = agoraIso;
+}
+
+async function verificarAtualizacoesNuvem() {
+  if (!nuvemAtiva || !firebaseBaseUrl) return;
+  try {
+    const resp = await fetch(`${firebaseBaseUrl}/painel/meta.json`, { cache: "no-store" });
+    if (!resp.ok) return;
+    const meta = await resp.json();
+    if (meta && meta.ultimaAtualizacao && meta.ultimaAtualizacao !== ultimaAtualizacaoNuvem) {
+      await carregarEstadoNuvem(false);
+    }
+  } catch {
+    // Ignora falha transitória de rede durante polling silencioso
+  }
+}
+
+function iniciarSincronizacaoAutomaticaNuvem() {
+  if (intervaloSyncNuvem) clearInterval(intervaloSyncNuvem);
+  const segundos = Math.max(5, Number((window.PAINEL_CONFIG && window.PAINEL_CONFIG.autoRefreshSegundos) || 10));
+  intervaloSyncNuvem = setInterval(verificarAtualizacoesNuvem, segundos * 1000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      verificarAtualizacoesNuvem();
+    }
+  });
+}
+
+async function carregarHistoricoNuvem() {
+  if (!firebaseBaseUrl) return [];
+  const resp = await fetch(`${firebaseBaseUrl}/painel/historico.json`, { cache: "no-store" });
+  if (!resp.ok) return [];
+  const dados = await resp.json();
+  if (!dados) return [];
+  return Object.values(dados)
+    .sort((a, b) => String(b.criado_em || "").localeCompare(String(a.criado_em || "")))
+    .slice(0, 100);
 }
 
 async function carregarProcessosDoServidor() {
@@ -251,6 +431,8 @@ async function registrarMovimentacao(proc, novaEtapa, tipoMov, just, prot) {
       const erro = await resp.json().catch(() => ({}));
       throw new Error(erro.error || "Não foi possível salvar a movimentação.");
     }
+  } else if (nuvemAtiva) {
+    await salvarMovimentacaoNuvem(proc, etapaOrigem, novaEtapa, tipoMov, just, prot);
   }
 
   proc.etapaAtual = novaEtapa;
@@ -745,6 +927,12 @@ async function abrirHistoricoModal() {
     try {
       const resp = await fetch("/api/historico", { cache: "no-store" });
       if (resp.ok) lista = await resp.json();
+    } catch {
+      lista = historicoLocal;
+    }
+  } else if (nuvemAtiva) {
+    try {
+      lista = await carregarHistoricoNuvem();
     } catch {
       lista = historicoLocal;
     }
