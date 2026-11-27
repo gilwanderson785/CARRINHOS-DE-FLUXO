@@ -553,16 +553,6 @@ function atualizarPosicoesCarrinhos() {
         cell.appendChild(btn);
       }
 
-      if (stepNum === 4 && proc.etapaAtual === 5) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "btn-cell-action is-return";
-        btn.textContent = "↩ Etapa 4";
-        btn.title = "Devolver da Etapa 5 (Cocge) para a Etapa 4 (ISGH)";
-        btn.onclick = () => moverDireto(proc.num, 4, "RETORNO_ISGH_5_4");
-        cell.appendChild(btn);
-      }
-
       if (stepNum === 17 && proc.etapaAtual === 18) {
         const btn = document.createElement("button");
         btn.type = "button";
@@ -594,21 +584,6 @@ function atualizarPosicoesCarrinhos() {
         tag.className = "isgh-tag";
         tag.textContent = "No ISGH";
         targetCell.appendChild(tag);
-      }
-
-      // Botão "Concluído" abaixo do carrinho na Etapa 4 para avançar direto à Etapa 5 (Cocge)
-      if (proc.etapaAtual === 4) {
-        car.classList.add("has-bottom-action");
-        const btnConcluido = document.createElement("button");
-        btnConcluido.type = "button";
-        btnConcluido.className = "btn-cell-action is-conclude";
-        btnConcluido.textContent = "✓ Concluído";
-        btnConcluido.title = "Concluir etapa do ISGH e avançar para a Etapa 5 (Cocge)";
-        btnConcluido.onclick = (e) => {
-          e.stopPropagation();
-          moverDireto(proc.num, 5, "AVANCO_ISGH_RETORNO");
-        };
-        targetCell.appendChild(btnConcluido);
       }
     }
 
