@@ -53,13 +53,13 @@ ETAPAS_MANUAIS_ISGH = {4, 17}
 
 # Carga inicial padrão caso o arquivo de dados ainda não exista
 PROCESSOS_INICIAIS = [
-    (1,  "HUC",  "Aditivo de supressão do HUC",         "",                     9,  "SESA/COCGE",       "", "Atualização manual", "normal",   "#1d24e8", "#1d24e8", "#60a5fa"),
-    (2,  "UPAs", "Aditivo de supressão UPAs",           "",                     12, "SESA/SEAFI",       "", "Atualização manual", "normal",   "#06b6d4", "#22d3ee", "#a5f3fc"),
-    (3,  "HGWA", "Aditivo de supressão HGWA",           "",                     14, "SESA/SEPGI",       "", "Atualização manual", "normal",   "#65c41f", "#65c41f", "#bef264"),
-    (4,  "HRVJ", "Aditivo de aporte HRVJ",              "",                     14, "SESA/SEPGI",       "", "Atualização manual", "normal",   "#f95716", "#f95716", "#fdba74"),
-    (5,  "HRSC", "Aditivo de aporte HRSC",              "",                     14, "SESA/SEPGI",       "", "Atualização manual", "normal",   "#a81884", "#a81884", "#f0abfc"),
-    (6,  "HRN",  "Aditivo de aporte HRN",               "",                     14, "SESA/SEPGI",       "", "Atualização manual", "normal",   "#f5a614", "#f5a614", "#fde047"),
-    (7,  "HRC",  "Aditivo de aporte HRC",               "",                     14, "SESA/SEPGI",       "", "Atualização manual", "normal",   "#f59e0b", "#f59e0b", "#fde68a"),
+    (1,  "HUC",  "Aditivo de supressão do HUC",         "24001.074236/2026-88", 9,  "SESA/COCGE",       "", "Aguardando SUITE",   "normal",   "#1d24e8", "#1d24e8", "#60a5fa"),
+    (2,  "UPAs", "Aditivo de supressão UPAs",           "24001.095818/2026-06", 12, "SESA/SEAFI",       "", "Aguardando SUITE",   "normal",   "#06b6d4", "#22d3ee", "#a5f3fc"),
+    (3,  "HGWA", "Aditivo de supressão HGWA",           "24001.095810/2026-31", 14, "SESA/SEPGI",       "", "Aguardando SUITE",   "normal",   "#65c41f", "#65c41f", "#bef264"),
+    (4,  "HRVJ", "Aditivo de aporte HRVJ",              "24001.097527/2026-44", 14, "SESA/SEPGI",       "", "Aguardando SUITE",   "normal",   "#f95716", "#f95716", "#fdba74"),
+    (5,  "HRSC", "Aditivo de aporte HRSC",              "24001.097257/2026-71", 14, "SESA/SEPGI",       "", "Aguardando SUITE",   "normal",   "#a81884", "#a81884", "#f0abfc"),
+    (6,  "HRN",  "Aditivo de aporte HRN",               "24001.097269/2026-04", 14, "SESA/SEPGI",       "", "Aguardando SUITE",   "normal",   "#f5a614", "#f5a614", "#fde047"),
+    (7,  "HRC",  "Aditivo de aporte HRC",               "24001.097647/2026-41", 14, "SESA/SEPGI",       "", "Aguardando SUITE",   "normal",   "#f59e0b", "#f59e0b", "#fde68a"),
     (8,  "HRVJ", "Aditivo de prorrogação HRVJ",         "24001.103592/2026-16", 4,  "ISGH (E-mail)",    "", "03 dias 21h 15m",    "warning",  "#e11d1d", "#e11d1d", "#fca5a5"),
     (9,  "HRSC", "Aditivo de prorrogação HRSC",         "24001.104383/2026-90", 1,  "Superintendência", "", "02 dias 18h 03m",    "normal",   "#1d24e8", "#1d24e8", "#60a5fa"),
     (10, "HRN",  "Aditivo de prorrogação HRN",          "24001.103372/2026-92", 4,  "ISGH (E-mail)",    "", "03 dias 21h 10m",    "warning",  "#0f3d1e", "#0f3d1e", "#4ade80"),
