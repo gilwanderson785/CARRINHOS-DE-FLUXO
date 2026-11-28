@@ -516,7 +516,6 @@ function construirGrade() {
       </td>
       <td class="td-flow-split">
         <div class="flow-split-wrapper">
-          <div class="flow-split-top">Fluxo Padrão: 1 a 21</div>
           <div class="flow-split-bottom" id="split-bottom-${proc.num}"></div>
         </div>
       </td>
