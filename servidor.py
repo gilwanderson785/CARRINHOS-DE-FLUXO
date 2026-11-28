@@ -53,14 +53,22 @@ ETAPAS_MANUAIS_ISGH = {4, 17}
 
 # Carga inicial padrão caso o arquivo de dados ainda não exista
 PROCESSOS_INICIAIS = [
-    (1, "HGWA", "Aditivo de prorrogação HGWA", "24001.101977/2026-49", 3, "SESA/COCGE", "", "09 dias 14h 54m", "critical", "#0052cc", "#0052cc", "#38bdf8"),
-    (2, "HRN", "Aditivo de prorrogação HRN", "24001.103372/2026-92", 3, "SESA/COCGE", "", "03 dias 21h 10m", "warning", "#00a86b", "#00a86b", "#6ee7b7"),
-    (3, "UPAS", "Aditivo de prorrogação UPAs", "24001.102427/2026-47", 3, "SESA/COCGE", "", "08 dias 00h 59m", "critical", "#d81b60", "#d81b60", "#f472b6"),
-    (4, "HRSC", "Aditivo de prorrogação HRSC", "24001.104383/2026-90", 3, "SESA/COCGE", "", "02 dias 18h 03m", "normal", "#002b80", "#002b80", "#60a5fa"),
-    (5, "HRC", "Aditivo de prorrogação HRC", "24001.102890/2026-99", 3, "SESA/COCGE", "", "03 dias 21h 11m", "warning", "#0097a7", "#0097a7", "#67e8f9"),
-    (6, "HELV", "Aditivo de prorrogação HELV", "24001.102424/2026-11", 3, "SESA/COCGE", "", "08 dias 01h 00m", "critical", "#5e35b1", "#5e35b1", "#c084fc"),
-    (7, "CCC", "Aditivo de prorrogação CCC", "24001.102426/2026-01", 3, "SESA/COCGE", "", "08 dias 01h 03m", "critical", "#1e3a8a", "#1e3a8a", "#93c5fd"),
-    (8, "HRVJ", "Aditivo de prorrogação HRVJ", "24001.103592/2026-16", 3, "SESA/COCGE", "", "03 dias 21h 15m", "warning", "#e11d48", "#e11d48", "#fda4af"),
+    (1,  "HUC",  "Aditivo de supressão do HUC",         "",                     9,  "SESA/COCGE",       "", "Atualização manual", "normal",   "#1d24e8", "#1d24e8", "#60a5fa"),
+    (2,  "UPAs", "Aditivo de supressão UPAs",           "",                     12, "SESA/SEAFI",       "", "Atualização manual", "normal",   "#06b6d4", "#22d3ee", "#a5f3fc"),
+    (3,  "HGWA", "Aditivo de supressão HGWA",           "",                     14, "SESA/SEPGI",       "", "Atualização manual", "normal",   "#65c41f", "#65c41f", "#bef264"),
+    (4,  "HRVJ", "Aditivo de aporte HRVJ",              "",                     14, "SESA/SEPGI",       "", "Atualização manual", "normal",   "#f95716", "#f95716", "#fdba74"),
+    (5,  "HRSC", "Aditivo de aporte HRSC",              "",                     14, "SESA/SEPGI",       "", "Atualização manual", "normal",   "#a81884", "#a81884", "#f0abfc"),
+    (6,  "HRN",  "Aditivo de aporte HRN",               "",                     14, "SESA/SEPGI",       "", "Atualização manual", "normal",   "#f5a614", "#f5a614", "#fde047"),
+    (7,  "HRC",  "Aditivo de aporte HRC",               "",                     14, "SESA/SEPGI",       "", "Atualização manual", "normal",   "#f59e0b", "#f59e0b", "#fde68a"),
+    (8,  "HRVJ", "Aditivo de prorrogação HRVJ",         "24001.103592/2026-16", 4,  "ISGH (E-mail)",    "", "03 dias 21h 15m",    "warning",  "#e11d1d", "#e11d1d", "#fca5a5"),
+    (9,  "HRSC", "Aditivo de prorrogação HRSC",         "24001.104383/2026-90", 1,  "Superintendência", "", "02 dias 18h 03m",    "normal",   "#1d24e8", "#1d24e8", "#60a5fa"),
+    (10, "HRN",  "Aditivo de prorrogação HRN",          "24001.103372/2026-92", 4,  "ISGH (E-mail)",    "", "03 dias 21h 10m",    "warning",  "#0f3d1e", "#0f3d1e", "#4ade80"),
+    (11, "UPAs", "Aditivo de prorrogação UPAs",         "24001.102427/2026-47", 4,  "ISGH (E-mail)",    "", "08 dias 00h 59m",    "critical", "#e11d68", "#e11d68", "#f9a8d4"),
+    (12, "CCC",  "Aditivo de prorrogação CCC",          "24001.102426/2026-01", 4,  "ISGH (E-mail)",    "", "08 dias 01h 03m",    "critical", "#1e3a8a", "#1e3a8a", "#93c5fd"),
+    (13, "HELV", "Aditivo de prorrogação HELV",         "24001.102424/2026-11", 4,  "ISGH (E-mail)",    "", "08 dias 01h 00m",    "critical", "#6d28d9", "#6d28d9", "#c4b5fd"),
+    (14, "HGWA", "Aditivo de prorrogação HGWA",         "24001.101977/2026-49", 4,  "ISGH (E-mail)",    "", "09 dias 14h 54m",    "critical", "#eab308", "#eab308", "#fef08a"),
+    (15, "HRC",  "Aditivo de prorrogação HRC",          "24001.102890/2026-99", 4,  "ISGH (E-mail)",    "", "03 dias 21h 11m",    "warning",  "#0284c7", "#0284c7", "#7dd3fc"),
+    (16, "HELV", "Aditivo de alteração de perfil HELV", "",                     18, "SESA/SEAFI",       "", "Atualização manual", "normal",   "#9333ea", "#9333ea", "#d8b4fe"),
 ]
 
 
@@ -285,7 +293,10 @@ def sincronizar_com_suite():
     falhas = 0
 
     for proc in processos:
-        digits = "".join(filter(str.isdigit, proc["nup"]))
+        digits = "".join(filter(str.isdigit, proc["nup"] or ""))
+        if not digits:
+            preservados += 1
+            continue
         try:
             search_url = f"{SUITE_API_URL}/process/search/filters"
             search_payload = json.dumps(
