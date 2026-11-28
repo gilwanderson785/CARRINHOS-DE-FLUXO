@@ -1173,12 +1173,22 @@ textarea {
   color: var(--color-text-muted-dark);
 }
 
+.history-table th:nth-child(4),
+.history-table td:nth-child(4) {
+  text-align: center;
+}
+
 .history-badge {
-  display: inline-block;
-  padding: 2px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 4px 10px;
   border-radius: var(--radius-pill);
   font-size: 0.7rem;
   font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
   background: rgba(96, 213, 116, 0.16);
   color: var(--color-status-active);
 }
