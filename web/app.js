@@ -5,26 +5,26 @@
 const COLUNAS_STEPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21];
 
 const ETAPAS_INFO = {
-  1:  { nome: "1 - Superintendência", unidade: "Superintendência" },
-  2:  { nome: "2 - SEADE",            unidade: "SESA/SEADE" },
-  3:  { nome: "3 - Cocge",            unidade: "SESA/COCGE" },
-  4:  { nome: "4 - ISGH (E-mail)",    unidade: "ISGH (E-mail)" },
-  5:  { nome: "5 - Cocge",            unidade: "SESA/COCGE" },
-  6:  { nome: "6 - Cogeo",            unidade: "SESA/COGEO" },
-  7:  { nome: "7 - Cocge",            unidade: "SESA/COCGE" },
-  8:  { nome: "8 - Superintendência", unidade: "Superintendência" },
-  9:  { nome: "9 - Cocge",            unidade: "SESA/COCGE" },
-  10: { nome: "10 - Cogco",           unidade: "SESA/COGCO" },
-  11: { nome: "11 - SPJUR",           unidade: "SESA/SPJUR" },
-  12: { nome: "12 - SEAFI",           unidade: "SESA/SEAFI" },
-  13: { nome: "13 - Cocge",           unidade: "SESA/COCGE" },
-  14: { nome: "14 - SEPGI",           unidade: "SESA/SEPGI" },
-  15: { nome: "15 - SPJUR",           unidade: "SESA/SPJUR" },
-  16: { nome: "16 - Cocge",           unidade: "SESA/COCGE" },
-  17: { nome: "17 - ISGH (E-mail)",   unidade: "ISGH (E-mail)" },
-  18: { nome: "18 - SEAFI",           unidade: "SESA/SEAFI" },
-  20: { nome: "20 - SPJUR",           unidade: "SESA/SPJUR" },
-  21: { nome: "21 - Casa Civil",      unidade: "Casa Civil" },
+  1:  { nome: "1 - Superintendência", unidade: "Superintendência", corClass: "bg-super" },
+  2:  { nome: "2 - SEADE",            unidade: "SESA/SEADE",       corClass: "bg-seade" },
+  3:  { nome: "3 - Cocge",            unidade: "SESA/COCGE",       corClass: "bg-cocge" },
+  4:  { nome: "4 - ISGH (E-mail)",    unidade: "ISGH (E-mail)",    corClass: "is-isgh" },
+  5:  { nome: "5 - Cocge",            unidade: "SESA/COCGE",       corClass: "bg-cocge" },
+  6:  { nome: "6 - Cogeo",            unidade: "SESA/COGEO",       corClass: "bg-cogeo" },
+  7:  { nome: "7 - Cocge",            unidade: "SESA/COCGE",       corClass: "bg-cocge" },
+  8:  { nome: "8 - Superintendência", unidade: "Superintendência", corClass: "bg-super" },
+  9:  { nome: "9 - Cocge",            unidade: "SESA/COCGE",       corClass: "bg-cocge" },
+  10: { nome: "10 - Cogco",           unidade: "SESA/COGCO",       corClass: "bg-cogco" },
+  11: { nome: "11 - SPJUR",           unidade: "SESA/SPJUR",       corClass: "bg-spjur" },
+  12: { nome: "12 - SEAFI",           unidade: "SESA/SEAFI",       corClass: "bg-seafi" },
+  13: { nome: "13 - Cocge",           unidade: "SESA/COCGE",       corClass: "bg-cocge" },
+  14: { nome: "14 - SEPGI",           unidade: "SESA/SEPGI",       corClass: "bg-sepgi" },
+  15: { nome: "15 - SPJUR",           unidade: "SESA/SPJUR",       corClass: "bg-spjur" },
+  16: { nome: "16 - Cocge",           unidade: "SESA/COCGE",       corClass: "bg-cocge" },
+  17: { nome: "17 - ISGH (E-mail)",   unidade: "ISGH (E-mail)",    corClass: "is-isgh" },
+  18: { nome: "18 - SEAFI",           unidade: "SESA/SEAFI",       corClass: "bg-seafi" },
+  20: { nome: "20 - SPJUR",           unidade: "SESA/SPJUR",       corClass: "bg-spjur" },
+  21: { nome: "21 - Casa Civil",      unidade: "Casa Civil",       corClass: "bg-casaciv" },
 };
 
 const ROTULOS_TIPO_MOVIMENTO = {
@@ -588,9 +588,9 @@ function atualizarPosicoesCarrinhos() {
 
     const splitBottom = document.getElementById(`split-bottom-${proc.num}`);
     if (splitBottom) {
-      const isIsgh = proc.etapaAtual === 4 || proc.etapaAtual === 17;
+      const corClass = ETAPAS_INFO[proc.etapaAtual]?.corClass || "";
       const unidadeCurta = proc.unidadeAtual.replace("SESA/", "");
-      splitBottom.innerHTML = `<span class="stage-pill ${isIsgh ? "is-isgh" : ""}">Etapa ${proc.etapaAtual}: ${escaparHtml(unidadeCurta)}</span>`;
+      splitBottom.innerHTML = `<span class="stage-pill ${corClass}">Etapa ${proc.etapaAtual}: ${escaparHtml(unidadeCurta)}</span>`;
     }
   });
 }
