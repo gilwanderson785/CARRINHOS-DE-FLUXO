@@ -31,6 +31,12 @@
       </div>
 
       <div class="header-actions">
+        <button type="button" id="btnBaixarImagem" class="btn btn-dark" onclick="baixarImagemPainel()" title="Baixar imagem da esteira dos carrinhos">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          <span id="labelBaixarImagem">Baixar Imagem</span>
+        </button>
         <button type="button" class="btn btn-dark" onclick="abrirModalMovimentoGenerico()">
           <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h10a5 5 0 015 5v2M3 10l6 6m-6-6l6-6"/></svg>
           Movimentar Carrinho
@@ -279,7 +285,8 @@
   <!-- TOASTS -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="./config.js?v=20261129-1"></script>
-  <script src="./app.js?v=20261129-1"></script>
+  <script src="./html2canvas.min.js"></script>
+  <script src="./config.js?v=20261129-2"></script>
+  <script src="./app.js?v=20261129-2"></script>
 </body>
 </html>

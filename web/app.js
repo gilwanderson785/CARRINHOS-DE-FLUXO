@@ -1507,6 +1507,74 @@ async function atualizarViaSuite() {
 }
 
 /* ==========================================================================
+   Exportação: Baixar Imagem do Painel
+   ========================================================================== */
+
+async function baixarImagemPainel() {
+  const btn = document.getElementById("btnBaixarImagem");
+  const label = document.getElementById("labelBaixarImagem");
+  const painel = document.querySelector(".track-panel");
+  const tabela = document.getElementById("gridTable");
+  const alvo = painel || tabela;
+
+  if (!alvo) {
+    mostrarToast("Painel dos carrinhos não encontrado.", "error");
+    return;
+  }
+
+  if (typeof html2canvas !== "function") {
+    mostrarToast("Aguarde a biblioteca de imagem carregar...", "info");
+    return;
+  }
+
+  const textoOriginal = label ? label.textContent : "Baixar Imagem";
+  if (btn) {
+    btn.disabled = true;
+    btn.classList.add("is-loading");
+  }
+  if (label) label.textContent = "Gerando...";
+
+  try {
+    const scrollAnterior = painel ? painel.scrollLeft : 0;
+    if (painel) painel.scrollLeft = 0;
+
+    const canvas = await html2canvas(alvo, {
+      scale: 2,
+      backgroundColor: "#dfdece",
+      useCORS: true,
+      logging: false,
+      scrollX: 0,
+      scrollY: 0,
+      windowWidth: Math.max(alvo.scrollWidth + 80, 1400),
+    });
+
+    if (painel) painel.scrollLeft = scrollAnterior;
+
+    const dataUrl = canvas.toDataURL("image/png");
+    const link = document.createElement("a");
+    const dataAtual = new Date();
+    const dataStr = dataAtual.toISOString().slice(0, 10);
+    const horaStr = dataAtual.toTimeString().slice(0, 5).replace(":", "h");
+    link.download = `painel-aditivos-carrinhos-${dataStr}-${horaStr}.png`;
+    link.href = dataUrl;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    mostrarToast("Imagem do painel baixada com sucesso!", "success");
+  } catch (err) {
+    console.error("Erro ao gerar imagem do painel:", err);
+    mostrarToast("Não foi possível gerar a imagem do painel.", "error");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.classList.remove("is-loading");
+    }
+    if (label) label.textContent = textoOriginal;
+  }
+}
+
+/* ==========================================================================
    Eventos Globais e Inicialização
    ========================================================================== */
 
