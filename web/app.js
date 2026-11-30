@@ -549,26 +549,7 @@ function atualizarPosicoesCarrinhos() {
         cell.classList.add("current-active-cell");
       }
 
-      // Botões contextuais na própria esteira (movimentação direta sem modal)
-      if (stepNum === 4 && proc.etapaAtual === 3) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "btn-cell-action";
-        btn.textContent = "Enviar ISGH";
-        btn.title = "Mover para Etapa 4 — ISGH (E-mail)";
-        btn.onclick = () => moverDireto(proc.num, 4, "AVANCO_ISGH");
-        cell.appendChild(btn);
-      }
 
-      if (stepNum === 17 && proc.etapaAtual === 18) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "btn-cell-action is-return";
-        btn.textContent = "↩ Etapa 17";
-        btn.title = "Devolver da Etapa 18 (SEAFI) para a Etapa 17 (ISGH)";
-        btn.onclick = () => moverDireto(proc.num, 17, "RETORNO_ISGH_18_17");
-        cell.appendChild(btn);
-      }
     });
 
     const targetCell = document.getElementById(`cell-${proc.num}-${proc.etapaAtual}`);
