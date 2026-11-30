@@ -27,14 +27,14 @@ SUITE_API_URL = "https://suite.prod.papel-zero.suite.ce.gov.br"
 
 # Mapa oficial das etapas da esteira e suas unidades correspondentes
 ETAPAS = {
-    1: "Superintendência",
+    1: "SUPERINTENDÊNCIA",
     2: "SESA/SEADE",
     3: "SESA/COCGE",
     4: "ISGH (E-mail)",
     5: "SESA/COCGE",
     6: "SESA/COGEO",
     7: "SESA/COCGE",
-    8: "Superintendência",
+    8: "SUPERINTENDÊNCIA",
     9: "SESA/COCGE",
     10: "SESA/COGCO",
     11: "SESA/SPJUR",
@@ -46,7 +46,7 @@ ETAPAS = {
     17: "ISGH (E-mail)",
     18: "SESA/SEAFI",
     20: "SESA/SPJUR",
-    21: "Casa Civil",
+    21: "CASA CIVIL",
 }
 
 ETAPAS_MANUAIS_ISGH = {4, 17}

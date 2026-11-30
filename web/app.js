@@ -5,26 +5,26 @@
 const COLUNAS_STEPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21];
 
 const ETAPAS_INFO = {
-  1:  { nome: "1 - Superintendência", unidade: "Superintendência", corClass: "bg-super" },
+  1:  { nome: "1 - SUPERINTENDÊNCIA", unidade: "Superintendência", corClass: "bg-super" },
   2:  { nome: "2 - SEADE",            unidade: "SESA/SEADE",       corClass: "bg-seade" },
-  3:  { nome: "3 - Cocge",            unidade: "SESA/COCGE",       corClass: "bg-cocge" },
+  3:  { nome: "3 - COCGE",            unidade: "SESA/COCGE",       corClass: "bg-cocge" },
   4:  { nome: "4 - ISGH (E-mail)",    unidade: "ISGH (E-mail)",    corClass: "is-isgh" },
-  5:  { nome: "5 - Cocge",            unidade: "SESA/COCGE",       corClass: "bg-cocge" },
-  6:  { nome: "6 - Cogeo",            unidade: "SESA/COGEO",       corClass: "bg-cogeo" },
-  7:  { nome: "7 - Cocge",            unidade: "SESA/COCGE",       corClass: "bg-cocge" },
-  8:  { nome: "8 - Superintendência", unidade: "Superintendência", corClass: "bg-super" },
-  9:  { nome: "9 - Cocge",            unidade: "SESA/COCGE",       corClass: "bg-cocge" },
-  10: { nome: "10 - Cogco",           unidade: "SESA/COGCO",       corClass: "bg-cogco" },
+  5:  { nome: "5 - COCGE",            unidade: "SESA/COCGE",       corClass: "bg-cocge" },
+  6:  { nome: "6 - COGEO",            unidade: "SESA/COGEO",       corClass: "bg-cogeo" },
+  7:  { nome: "7 - COCGE",            unidade: "SESA/COCGE",       corClass: "bg-cocge" },
+  8:  { nome: "8 - SUPERINTENDÊNCIA", unidade: "Superintendência", corClass: "bg-super" },
+  9:  { nome: "9 - COCGE",            unidade: "SESA/COCGE",       corClass: "bg-cocge" },
+  10: { nome: "10 - COGCO",           unidade: "SESA/COGCO",       corClass: "bg-cogco" },
   11: { nome: "11 - SPJUR",           unidade: "SESA/SPJUR",       corClass: "bg-spjur" },
   12: { nome: "12 - SEAFI",           unidade: "SESA/SEAFI",       corClass: "bg-seafi" },
-  13: { nome: "13 - Cocge",           unidade: "SESA/COCGE",       corClass: "bg-cocge" },
+  13: { nome: "13 - COCGE",           unidade: "SESA/COCGE",       corClass: "bg-cocge" },
   14: { nome: "14 - SEPGI",           unidade: "SESA/SEPGI",       corClass: "bg-sepgi" },
   15: { nome: "15 - SPJUR",           unidade: "SESA/SPJUR",       corClass: "bg-spjur" },
-  16: { nome: "16 - Cocge",           unidade: "SESA/COCGE",       corClass: "bg-cocge" },
+  16: { nome: "16 - COCGE",           unidade: "SESA/COCGE",       corClass: "bg-cocge" },
   17: { nome: "17 - ISGH (E-mail)",   unidade: "ISGH (E-mail)",    corClass: "is-isgh" },
   18: { nome: "18 - SEAFI",           unidade: "SESA/SEAFI",       corClass: "bg-seafi" },
   20: { nome: "20 - SPJUR",           unidade: "SESA/SPJUR",       corClass: "bg-spjur" },
-  21: { nome: "21 - Casa Civil",      unidade: "Casa Civil",       corClass: "bg-casaciv" },
+  21: { nome: "21 - CASA CIVIL",      unidade: "CASA CIVIL",       corClass: "bg-casaciv" },
 };
 
 const ROTULOS_TIPO_MOVIMENTO = {
@@ -633,7 +633,7 @@ function construirCardsSituacao() {
         ? `<button type="button" class="btn btn-secondary btn-sm" onclick="moverDireto(${proc.num}, 4, 'AVANCO_ISGH')">Enviar ISGH (4)</button>`
         : "",
       proc.etapaAtual === 4
-        ? `<button type="button" class="btn btn-primary btn-sm" onclick="moverDireto(${proc.num}, 5, 'AVANCO_ISGH_RETORNO')">Concluído ➔ Cocge (5)</button>`
+        ? `<button type="button" class="btn btn-primary btn-sm" onclick="moverDireto(${proc.num}, 5, 'AVANCO_ISGH_RETORNO')">Concluído ➔ COCGE (5)</button>`
         : "",
       proc.etapaAtual === 17
         ? `<button type="button" class="btn btn-primary btn-sm" onclick="moverDireto(${proc.num}, 18, 'AVANCO_ISGH_RETORNO')">Concluído ➔ SEAFI (18)</button>`
