@@ -1107,56 +1107,177 @@ function fecharHistoricoModal() {
 const SUITE_API_URL = "https://suite.prod.papel-zero.suite.ce.gov.br";
 const ETAPAS_MANUAIS_ISGH = new Set([4, 17]);
 
-const SETOR_PARA_ETAPAS = [
-  { match: (t) => t.includes("cocge"), etapas: [3, 5, 7, 9, 13, 16], chave: "COCGE" },
-  { match: (t) => t.includes("cogeo"), etapas: [6], chave: "COGEO" },
-  { match: (t) => t.includes("cogco"), etapas: [10], chave: "COGCO" },
-  { match: (t) => t.includes("sepgi"), etapas: [14], chave: "SEPGI" },
-  { match: (t) => t.includes("spjur"), etapas: [11, 15, 20], chave: "SPJUR" },
-  { match: (t) => t.includes("seafi"), etapas: [12, 18], chave: "SEAFI" },
-  { match: (t) => t.includes("casa civil") || t.includes("casaciv"), etapas: [21], chave: "CASA_CIVIL" },
-  { match: (t) => t.includes("seade"), etapas: [2], chave: "SEADE" },
-  { match: (t) => t.includes("superintend") || t.includes("gabsec"), etapas: [1, 8], chave: "SUPERINTENDENCIA" },
-];
+function extrairChaveSetorSuite(statusTexto) {
+  const t = String(statusTexto || "").toLowerCase();
+  if (t.includes("cocge")) return "COCGE";
+  if (t.includes("cogeo")) return "COGEO";
+  if (t.includes("cogco")) return "COGCO";
+  if (t.includes("celac") || t.includes("cojur") || t.includes("spjur") || t.includes("proger") || t.includes("jurid")) return "SPJUR";
+  if (t.includes("seafi")) return "SEAFI";
+  if (t.includes("sepgi")) return "SEPGI";
+  if (t.includes("casa civil") || t.includes("casaciv")) return "CASA_CIVIL";
+  if (t.includes("seade")) return "SEADE";
+  if (t.includes("superintend") || t.includes("gabsec")) return "SUPERINTENDENCIA";
+  return null;
+}
 
-function resolverEtapaSuite(statusTexto, etapaAtual) {
-  const atual = Number(etapaAtual);
-  const texto = String(statusTexto || "").toLowerCase();
-  const setor = SETOR_PARA_ETAPAS.find((s) => s.match(texto));
+function extrairHistoricoSetoresSuite(history) {
+  if (!Array.isArray(history)) return [];
+  const setores = [];
+  for (const entry of history) {
+    const s = extrairChaveSetorSuite(entry && entry.status);
+    if (s && (setores.length === 0 || setores[setores.length - 1] !== s)) {
+      setores.push(s);
+    }
+  }
+  return setores;
+}
 
-  // Se o status do SUITE não corresponde a nenhum setor mapeado, preserva a etapa atual
-  if (!setor) {
+function resolverEtapaSuite(history, etapaAtual) {
+  const atual = Number(etapaAtual) || 1;
+  const setores = extrairHistoricoSetoresSuite(history);
+
+  if (setores.length === 0) {
     return { etapa: atual, unidade: obterUnidadePorEtapa(atual), preservadoIsgh: false };
   }
 
-  // Regra das etapas manuais do ISGH (4 e 17):
-  // Se o processo ainda está na COCGE (ou em setor anterior), permanece na caixa do ISGH.
-  // Se o SUITE indicar que já foi para outro setor à frente (ex: COGEO, COGCO, SEAFI, SPJUR...), avança para ele.
-  if (ETAPAS_MANUAIS_ISGH.has(atual)) {
-    if (setor.chave === "COCGE") {
-      return { etapa: atual, unidade: obterUnidadePorEtapa(atual), preservadoIsgh: true };
+  const atualSuite = setores[0];
+  const anteriorSuite = setores.length > 1 ? setores[1] : null;
+
+  // -------------------------------------------------------------
+  // REGRA ESPECIAL: Retenção manual do ISGH (Etapa 4 e Etapa 17)
+  // -------------------------------------------------------------
+  // Se o carrinho está no ISGH (etapa 4 ou 17) e no Suite o processo
+  // continua na COCGE, ele DEVE permanecer no ISGH.
+  // Só avança se o Suite indicar que já foi para outro setor.
+  if (atual === 4) {
+    if (atualSuite === "COCGE") {
+      return { etapa: 4, unidade: obterUnidadePorEtapa(4), preservadoIsgh: true };
     }
-    const proximaFrente = setor.etapas.find((e) => e > atual);
-    if (proximaFrente) {
-      return { etapa: proximaFrente, unidade: obterUnidadePorEtapa(proximaFrente), preservadoIsgh: false };
+  }
+
+  if (atual === 17) {
+    if (atualSuite === "COCGE") {
+      return { etapa: 17, unidade: obterUnidadePorEtapa(17), preservadoIsgh: true };
     }
-    return { etapa: atual, unidade: obterUnidadePorEtapa(atual), preservadoIsgh: true };
   }
 
-  // Se o carrinho já está em uma das casas deste mesmo setor (ex: COCGE na Etapa 3, 5, 7, 9, 13 ou 16), mantém onde está
-  if (setor.etapas.includes(atual)) {
-    return { etapa: atual, unidade: obterUnidadePorEtapa(atual), preservadoIsgh: false };
-  }
+  // -------------------------------------------------------------
+  // RESOLUÇÃO CRUZADA DETERMINÍSTICA (SETOR ATUAL + ANTERIOR + ETAPA ATUAL)
+  // -------------------------------------------------------------
+  switch (atualSuite) {
+    case "COCGE":
+      // A COCGE aparece nas etapas 3, 5, 7, 9, 13 e 16.
+      // 1. Regra explícita: Se o setor anterior no Suite foi a SEAFI -> Etapa 13!
+      if (anteriorSuite === "SEAFI") {
+        return { etapa: 13, unidade: obterUnidadePorEtapa(13), preservadoIsgh: false };
+      }
 
-  // Caso tenha mudado de setor, avança para a próxima casa correspondente à frente na esteira
-  const proximaFrente = setor.etapas.find((e) => e > atual);
-  if (proximaFrente) {
-    return { etapa: proximaFrente, unidade: obterUnidadePorEtapa(proximaFrente), preservadoIsgh: false };
-  }
+      // 2. Se veio da SPJUR (etapa 15) para a COCGE -> Etapa 16!
+      if (anteriorSuite === "SPJUR") {
+        return { etapa: 16, unidade: obterUnidadePorEtapa(16), preservadoIsgh: false };
+      }
 
-  // Se o processo retornou no SUITE para um setor anterior, posiciona na ocorrência mais próxima anterior
-  const anteriorMaisProxima = [...setor.etapas].reverse().find((e) => e < atual) || setor.etapas[0];
-  return { etapa: anteriorMaisProxima, unidade: obterUnidadePorEtapa(anteriorMaisProxima), preservadoIsgh: false };
+      // 3. Se veio da COGEO (etapa 6) para a COCGE -> Etapa 7!
+      if (anteriorSuite === "COGEO") {
+        return { etapa: 7, unidade: obterUnidadePorEtapa(7), preservadoIsgh: false };
+      }
+
+      // 4. Se veio da Superintendência (etapa 8) para a COCGE -> Etapa 9!
+      if (anteriorSuite === "SUPERINTENDENCIA") {
+        return { etapa: 9, unidade: obterUnidadePorEtapa(9), preservadoIsgh: false };
+      }
+
+      // 5. Se veio da COGCO (etapa 10) retornando para a COCGE -> Etapa 9!
+      if (anteriorSuite === "COGCO") {
+        return { etapa: 9, unidade: obterUnidadePorEtapa(9), preservadoIsgh: false };
+      }
+
+      // 6. Se veio da SEADE (início do fluxo, etapa 2) ou sem histórico anterior:
+      if (anteriorSuite === "SEADE" || !anteriorSuite) {
+        // Se o carrinho já foi movido para a Etapa 5 (após ISGH), mantém na 5
+        if (atual === 5) {
+          return { etapa: 5, unidade: obterUnidadePorEtapa(5), preservadoIsgh: false };
+        }
+        // Se já está na Etapa 4 (ISGH), preserva na 4
+        if (atual === 4) {
+          return { etapa: 4, unidade: obterUnidadePorEtapa(4), preservadoIsgh: true };
+        }
+        return { etapa: 3, unidade: obterUnidadePorEtapa(3), preservadoIsgh: false };
+      }
+
+      // Se já está em uma das etapas da COCGE válidas, mantém na posição atual
+      if ([3, 5, 7, 9, 13, 16].includes(atual)) {
+        return { etapa: atual, unidade: obterUnidadePorEtapa(atual), preservadoIsgh: false };
+      }
+
+      return { etapa: 3, unidade: obterUnidadePorEtapa(3), preservadoIsgh: false };
+
+    case "SPJUR":
+      // A SPJUR aparece nas etapas 11, 15 e 20 (inclui COJUR / CELAC / SPJUR).
+      // Regra explícita: Se o carrinho já está na Etapa 15 e no Suite aparece na COJUR/SPJUR, mantém na Etapa 15!
+      if (atual === 15) {
+        return { etapa: 15, unidade: obterUnidadePorEtapa(15), preservadoIsgh: false };
+      }
+
+      // Regra explícita: Para confirmar SPJUR na etapa 15, valida se o setor anterior no Suite era a SEPGI (etapa 14)!
+      if (anteriorSuite === "SEPGI") {
+        return { etapa: 15, unidade: obterUnidadePorEtapa(15), preservadoIsgh: false };
+      }
+
+      // Se veio da SEAFI (etapa 18) para a SPJUR -> Etapa 20!
+      if (anteriorSuite === "SEAFI") {
+        return { etapa: 20, unidade: obterUnidadePorEtapa(20), preservadoIsgh: false };
+      }
+
+      // Se veio da COGCO (etapa 10) para a SPJUR -> Etapa 11!
+      if (anteriorSuite === "COGCO") {
+        return { etapa: 11, unidade: obterUnidadePorEtapa(11), preservadoIsgh: false };
+      }
+
+      // Fallbacks contextuais pelo posicionamento na esteira:
+      if (atual >= 18) {
+        return { etapa: 20, unidade: obterUnidadePorEtapa(20), preservadoIsgh: false };
+      }
+      if (atual >= 14) {
+        return { etapa: 15, unidade: obterUnidadePorEtapa(15), preservadoIsgh: false };
+      }
+      return { etapa: 11, unidade: obterUnidadePorEtapa(11), preservadoIsgh: false };
+
+    case "SEAFI":
+      // A SEAFI aparece nas etapas 12 e 18.
+      if (anteriorSuite === "COCGE" && atual >= 15) {
+        return { etapa: 18, unidade: obterUnidadePorEtapa(18), preservadoIsgh: false };
+      }
+      if (atual >= 16) {
+        return { etapa: 18, unidade: obterUnidadePorEtapa(18), preservadoIsgh: false };
+      }
+      return { etapa: 12, unidade: obterUnidadePorEtapa(12), preservadoIsgh: false };
+
+    case "COGEO":
+      return { etapa: 6, unidade: obterUnidadePorEtapa(6), preservadoIsgh: false };
+
+    case "COGCO":
+      return { etapa: 10, unidade: obterUnidadePorEtapa(10), preservadoIsgh: false };
+
+    case "SEPGI":
+      return { etapa: 14, unidade: obterUnidadePorEtapa(14), preservadoIsgh: false };
+
+    case "CASA_CIVIL":
+      return { etapa: 21, unidade: obterUnidadePorEtapa(21), preservadoIsgh: false };
+
+    case "SEADE":
+      return { etapa: 2, unidade: obterUnidadePorEtapa(2), preservadoIsgh: false };
+
+    case "SUPERINTENDENCIA":
+      if (anteriorSuite === "COCGE" || atual >= 6) {
+        return { etapa: 8, unidade: obterUnidadePorEtapa(8), preservadoIsgh: false };
+      }
+      return { etapa: 1, unidade: obterUnidadePorEtapa(1), preservadoIsgh: false };
+
+    default:
+      return { etapa: atual, unidade: obterUnidadePorEtapa(atual), preservadoIsgh: false };
+  }
 }
 
 function formatarPermanenciaSuite(itemHistorico) {
@@ -1225,7 +1346,7 @@ async function consultarProcessoNoSuite(proc) {
   if (history.length === 0) return null;
 
   const ultimo = history[0];
-  const { etapa, unidade, preservadoIsgh } = resolverEtapaSuite(ultimo.status, proc.etapaAtual);
+  const { etapa, unidade, preservadoIsgh } = resolverEtapaSuite(history, proc.etapaAtual);
   const perm = formatarPermanenciaSuite(ultimo);
 
   return {

@@ -233,52 +233,132 @@ def mover_processo(numero, nova_etapa, justificativa, protocolo="", tipo_movimen
     }
 
 
-SETOR_PARA_ETAPAS = [
-    ("COCGE", lambda t: "cocge" in t, [3, 5, 7, 9, 13, 16]),
-    ("COGEO", lambda t: "cogeo" in t, [6]),
-    ("COGCO", lambda t: "cogco" in t, [10]),
-    ("SEPGI", lambda t: "sepgi" in t, [14]),
-    ("SPJUR", lambda t: "spjur" in t, [11, 15, 20]),
-    ("SEAFI", lambda t: "seafi" in t, [12, 18]),
-    ("CASA_CIVIL", lambda t: "casa civil" in t or "casaciv" in t, [21]),
-    ("SEADE", lambda t: "seade" in t, [2]),
-    ("SUPERINTENDENCIA", lambda t: "superintend" in t or "gabsec" in t, [1, 8]),
-]
+def extrair_chave_setor_suite(status_texto):
+    t = str(status_texto or "").lower()
+    if "cocge" in t:
+        return "COCGE"
+    if "cogeo" in t:
+        return "COGEO"
+    if "cogco" in t:
+        return "COGCO"
+    if any(k in t for k in ("celac", "cojur", "spjur", "proger", "jurid")):
+        return "SPJUR"
+    if "seafi" in t:
+        return "SEAFI"
+    if "sepgi" in t:
+        return "SEPGI"
+    if "casa civil" in t or "casaciv" in t:
+        return "CASA_CIVIL"
+    if "seade" in t:
+        return "SEADE"
+    if "superintend" in t or "gabsec" in t:
+        return "SUPERINTENDENCIA"
+    return None
 
 
-def mapear_status_suite(status_texto, etapa_atual=3):
-    """Resolve a etapa de destino a partir do status do SUITE respeitando etapa atual e regras do ISGH."""
-    texto = str(status_texto or "").lower()
-    chave = None
-    etapas_setor = None
+def extrair_historico_setores_suite(history):
+    if not isinstance(history, list):
+        return []
+    setores = []
+    for entry in history:
+        st = entry.get("status") if isinstance(entry, dict) else str(entry)
+        s = extrair_chave_setor_suite(st)
+        if s and (not setores or setores[-1] != s):
+            setores.append(s)
+    return setores
 
-    for nome, matcher, etapas in SETOR_PARA_ETAPAS:
-        if matcher(texto):
-            chave = nome
-            etapas_setor = etapas
-            break
 
-    if not etapas_setor:
-        return etapa_atual, ETAPAS.get(etapa_atual, "SESA"), False
+def resolver_etapa_suite(history, etapa_atual=3):
+    try:
+        atual = int(etapa_atual)
+    except (TypeError, ValueError):
+        atual = 3
 
-    if etapa_atual in ETAPAS_MANUAIS_ISGH:
-        if chave == "COCGE":
-            return etapa_atual, ETAPAS[etapa_atual], True
-        proximas = [e for e in etapas_setor if e > etapa_atual]
-        if proximas:
-            return proximas[0], ETAPAS[proximas[0]], False
-        return etapa_atual, ETAPAS[etapa_atual], True
+    setores = extrair_historico_setores_suite(history)
+    if not setores:
+        return atual, ETAPAS.get(atual, "SESA"), False
 
-    if etapa_atual in etapas_setor:
-        return etapa_atual, ETAPAS[etapa_atual], False
+    atual_suite = setores[0]
+    anterior_suite = setores[1] if len(setores) > 1 else None
 
-    proximas = [e for e in etapas_setor if e > etapa_atual]
-    if proximas:
-        return proximas[0], ETAPAS[proximas[0]], False
+    # Regra especial ISGH: etapa 4 e 17
+    if atual == 4:
+        if atual_suite == "COCGE":
+            return 4, ETAPAS[4], True
 
-    anteriores = [e for e in etapas_setor if e < etapa_atual]
-    destino = anteriores[-1] if anteriores else etapas_setor[0]
-    return destino, ETAPAS[destino], False
+    if atual == 17:
+        if atual_suite == "COCGE":
+            return 17, ETAPAS[17], True
+
+    if atual_suite == "COCGE":
+        # Se veio da SEAFI -> Etapa 13
+        if anterior_suite == "SEAFI":
+            return 13, ETAPAS[13], False
+        # Se veio da SPJUR (etapa 15) -> Etapa 16
+        if anterior_suite == "SPJUR":
+            return 16, ETAPAS[16], False
+        # Se veio da COGEO (etapa 6) -> Etapa 7
+        if anterior_suite == "COGEO":
+            return 7, ETAPAS[7], False
+        # Se veio da Superintendência ou COGCO -> Etapa 9
+        if anterior_suite in ("SUPERINTENDENCIA", "COGCO"):
+            return 9, ETAPAS[9], False
+        # Se veio da SEADE ou início:
+        if anterior_suite == "SEADE" or not anterior_suite:
+            if atual == 5:
+                return 5, ETAPAS[5], False
+            if atual == 4:
+                return 4, ETAPAS[4], True
+            return 3, ETAPAS[3], False
+        if atual in (3, 5, 7, 9, 13, 16):
+            return atual, ETAPAS[atual], False
+        return 3, ETAPAS[3], False
+
+    elif atual_suite == "SPJUR":
+        # Se já está na etapa 15 e no Suite aparece na COJUR/SPJUR, mantém na etapa 15
+        if atual == 15:
+            return 15, ETAPAS[15], False
+        # Se veio da SEPGI -> Etapa 15
+        if anterior_suite == "SEPGI":
+            return 15, ETAPAS[15], False
+        # Se veio da SEAFI -> Etapa 20
+        if anterior_suite == "SEAFI":
+            return 20, ETAPAS[20], False
+        # Se veio da COGCO -> Etapa 11
+        if anterior_suite == "COGCO":
+            return 11, ETAPAS[11], False
+        if atual >= 18:
+            return 20, ETAPAS[20], False
+        if atual >= 14:
+            return 15, ETAPAS[15], False
+        return 11, ETAPAS[11], False
+
+    elif atual_suite == "SEAFI":
+        if (anterior_suite == "COCGE" and atual >= 15) or atual >= 16:
+            return 18, ETAPAS[18], False
+        return 12, ETAPAS[12], False
+
+    elif atual_suite == "COGEO":
+        return 6, ETAPAS[6], False
+
+    elif atual_suite == "COGCO":
+        return 10, ETAPAS[10], False
+
+    elif atual_suite == "SEPGI":
+        return 14, ETAPAS[14], False
+
+    elif atual_suite == "CASA_CIVIL":
+        return 21, ETAPAS[21], False
+
+    elif atual_suite == "SEADE":
+        return 2, ETAPAS[2], False
+
+    elif atual_suite == "SUPERINTENDENCIA":
+        if anterior_suite == "COCGE" or atual >= 6:
+            return 8, ETAPAS[8], False
+        return 1, ETAPAS[1], False
+
+    return atual, ETAPAS.get(atual, "SESA"), False
 
 
 def sincronizar_com_suite():
@@ -332,8 +412,8 @@ def sincronizar_com_suite():
                         falhas += 1
                         continue
 
-                    nova_etapa, unidade, preservado = mapear_status_suite(
-                        history[0].get("status", ""), proc["etapa_atual"]
+                    nova_etapa, unidade, preservado = resolver_etapa_suite(
+                        history, proc["etapa_atual"]
                     )
                     if preservado:
                         preservados += 1
