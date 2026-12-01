@@ -1090,6 +1090,9 @@ const ETAPAS_MANUAIS_ISGH = new Set([4, 17]);
 
 function extrairChaveSetorSuite(statusTexto) {
   const t = String(statusTexto || "").toLowerCase();
+  // Superintendência Regional (ex.: SESA/SEADE/SRFOR): o último segmento do caminho
+  // define o setor real. Sem isso, o "SEADE" do caminho fazia o carrinho voltar à coluna 2.
+  if (/\/\s*(sr[a-z]{2,}|superintend[^\/]*)\s*$/.test(t)) return "SUPERINTENDENCIA";
   if (t.includes("cocge")) return "COCGE";
   if (t.includes("cogeo")) return "COGEO";
   if (t.includes("cogco")) return "COGCO";

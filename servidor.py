@@ -9,6 +9,7 @@ import argparse
 import http.server
 import json
 import os
+import re
 import socket
 import sqlite3
 import threading
@@ -235,6 +236,9 @@ def mover_processo(numero, nova_etapa, justificativa, protocolo="", tipo_movimen
 
 def extrair_chave_setor_suite(status_texto):
     t = str(status_texto or "").lower()
+    # Superintendência Regional (ex.: SESA/SEADE/SRFOR): último segmento define o setor real
+    if re.search(r"/\s*(sr[a-z]{2,}|superintend[^/]*)\s*$", t):
+        return "SUPERINTENDENCIA"
     if "cocge" in t:
         return "COCGE"
     if "cogeo" in t:
