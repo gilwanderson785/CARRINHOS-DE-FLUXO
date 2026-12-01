@@ -223,7 +223,7 @@ textarea {
 
 .grid-container {
   width: 100%;
-  min-width: 1280px;
+  min-width: 1560px; /* largura minima da esteira: aumente para colunas mais largas */
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
