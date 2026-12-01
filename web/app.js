@@ -563,24 +563,8 @@ function atualizarPosicoesCarrinhos() {
       car.innerHTML = gerarSvgCarroF1(proc.num, proc.corCarro, proc.corCarroSec);
       car.onclick = (e) => {
         e.stopPropagation();
-        if (proc.etapaAtual === 21) dispararConfete(car);
         abrirControleRapido(proc.num);
       };
-      if (proc.etapaAtual === 21) {
-        // Bandeirinha de chegada atrás do carrinho
-        const flag = document.createElement("div");
-        flag.className = "finish-flag";
-        flag.setAttribute("aria-hidden", "true");
-        flag.innerHTML =
-          '<svg viewBox="0 0 40 40" width="100%" height="100%"><rect x="4" y="2" width="2.5" height="36" fill="#222"/>' +
-          '<g class="finish-flag-cloth"><rect x="6.5" y="4" width="28" height="20" fill="#fff" stroke="#111" stroke-width="1"/>' +
-          Array.from({ length: 28 }, (_, i) => {
-            const c = i % 7, r = Math.floor(i / 7);
-            return (c + r) % 2 === 0 ? `<rect x="${6.5 + c * 4}" y="${4 + r * 5}" width="4" height="5" fill="#111"/>` : "";
-          }).join("") +
-          "</g></svg>";
-        targetCell.appendChild(flag);
-      }
       targetCell.appendChild(car);
 
       if (proc.etapaAtual === 17) {
@@ -679,28 +663,6 @@ function renderizarTudo() {
 /* ==========================================================================
    Controle Rápido do Carrinho (Retornar / Avançar em qualquer etapa)
    ========================================================================== */
-
-function dispararConfete(alvo) {
-  const r = alvo.getBoundingClientRect();
-  const cx = r.left + r.width / 2;
-  const cy = r.top + r.height / 2;
-  const cores = ["#ffff23", "#e11d68", "#1d24e8", "#22c55e", "#f97316", "#a855f7", "#ffffff"];
-  for (let i = 0; i < 36; i++) {
-    const p = document.createElement("span");
-    p.className = "confete";
-    const ang = Math.random() * Math.PI * 2;
-    const dist = 50 + Math.random() * 70;
-    p.style.left = `${cx}px`;
-    p.style.top = `${cy}px`;
-    p.style.background = cores[i % cores.length];
-    p.style.setProperty("--dx", `${Math.cos(ang) * dist}px`);
-    p.style.setProperty("--dy", `${Math.sin(ang) * dist - 20}px`);
-    p.style.setProperty("--rot", `${Math.random() * 720 - 360}deg`);
-    p.style.animationDelay = `${Math.random() * 0.1}s`;
-    document.body.appendChild(p);
-    setTimeout(() => p.remove(), 1400);
-  }
-}
 
 function abrirControleRapido(procNum) {
   carrinhoControleRapido = procNum;
