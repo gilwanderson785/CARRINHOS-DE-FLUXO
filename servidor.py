@@ -237,7 +237,8 @@ def mover_processo(numero, nova_etapa, justificativa, protocolo="", tipo_movimen
 def extrair_chave_setor_suite(status_texto):
     t = str(status_texto or "").lower()
     # Superintendência Regional (ex.: SESA/SEADE/SRFOR): último segmento define o setor real
-    if re.search(r"/\s*(sr[a-z]{2,}|superintend[^/]*)\s*$", t):
+    # Regionais: SRFOR, SRNOR, SRCEN, SRLES, SRSUL
+    if re.search(r"(^|[/\s])(srfor|srnor|srcen|srles|srsul)(\s|/|$)", t) or re.search(r"/\s*superintend[^/]*\s*$", t):
         return "SUPERINTENDENCIA"
     if "cocge" in t:
         return "COCGE"
