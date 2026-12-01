@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./tokens.css">
-  <link rel="stylesheet" href="./styles.css?v=20261130-2">
+  <link rel="stylesheet" href="./styles.css?v=20261201-5">
 </head>
 <body>
 
@@ -54,11 +54,12 @@
 
     <!-- ESTEIRA DE ETAPAS -->
     <section class="surface-panel track-panel" aria-label="Esteira de tramitação dos aditivos">
+      <div class="track-scroll" id="trackScroll">
       <table class="grid-container" id="gridTable">
         <thead>
           <tr>
             <th class="th-aditivo" rowspan="2">ADITIVO</th>
-            <th class="th-fluxo-tipo th-fluxo-padrao">Fluxo Padrão</th>
+            <th class="th-fluxo-tipo th-fluxo-atual" rowspan="2">Etapa Atual</th>
             <th class="th-step-num" data-col="1">1</th>
             <th class="th-step-num" data-col="2">2</th>
             <th class="th-step-num" data-col="3">3</th>
@@ -81,7 +82,6 @@
             <th class="th-step-num" data-col="21">21</th>
           </tr>
           <tr>
-            <th class="th-fluxo-tipo th-fluxo-atual">Etapa Atual</th>
             <th class="th-unit-tag bg-super" title="Superintendência Regional">SUPERIN<br>TENDÊNCIA</th>
             <th class="th-unit-tag bg-seade" title="Secretaria Executiva de Atenção à Saúde">SEADE</th>
             <th class="th-unit-tag bg-cocge" title="Coordenadoria de Contratos de Gestão">COCGE</th>
@@ -106,6 +106,7 @@
         </thead>
         <tbody id="gridBody"></tbody>
       </table>
+      </div>
     </section>
 
     <!-- SITUAÇÃO ATUAL DOS PROCESSOS -->
@@ -286,7 +287,7 @@
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
   <script src="./html2canvas.min.js"></script>
-  <script src="./config.js?v=20261130-2"></script>
-  <script src="./app.js?v=20261130-2"></script>
+  <script src="./config.js?v=20261201-1"></script>
+  <script src="./app.js?v=20261201-1"></script>
 </body>
 </html>

@@ -579,7 +579,7 @@ function atualizarPosicoesCarrinhos() {
     if (splitBottom) {
       const corClass = ETAPAS_INFO[proc.etapaAtual]?.corClass || "";
       const unidadeCurta = proc.unidadeAtual.replace("SESA/", "");
-      splitBottom.innerHTML = `<span class="stage-pill ${corClass}">Etapa ${proc.etapaAtual}: ${escaparHtml(unidadeCurta)}</span>`;
+      splitBottom.innerHTML = `<span class="stage-pill ${corClass}">Etapa ${proc.etapaAtual}:<br>${escaparHtml(unidadeCurta)}</span>`;
     }
   });
 }
@@ -1499,6 +1499,7 @@ async function baixarImagemPainel() {
   const btn = document.getElementById("btnBaixarImagem");
   const label = document.getElementById("labelBaixarImagem");
   const painel = document.querySelector(".track-panel");
+  const trackScroll = document.getElementById("trackScroll");
   const tabela = document.getElementById("gridTable");
   const alvo = painel || tabela;
 
@@ -1519,9 +1520,15 @@ async function baixarImagemPainel() {
   }
   if (label) label.textContent = "Gerando...";
 
+  const scrollLeftAnterior = trackScroll ? trackScroll.scrollLeft : 0;
+  const scrollTopAnterior = trackScroll ? trackScroll.scrollTop : 0;
+
   try {
-    const scrollAnterior = painel ? painel.scrollLeft : 0;
-    if (painel) painel.scrollLeft = 0;
+    if (trackScroll) {
+      trackScroll.scrollLeft = 0;
+      trackScroll.scrollTop = 0;
+    }
+    if (painel) painel.classList.add("is-capturing");
 
     const canvas = await html2canvas(alvo, {
       scale: 2,
@@ -1530,10 +1537,8 @@ async function baixarImagemPainel() {
       logging: false,
       scrollX: 0,
       scrollY: 0,
-      windowWidth: Math.max(alvo.scrollWidth + 80, 1400),
+      windowWidth: Math.max((tabela ? tabela.scrollWidth : alvo.scrollWidth) + 80, 1800),
     });
-
-    if (painel) painel.scrollLeft = scrollAnterior;
 
     const dataUrl = canvas.toDataURL("image/png");
     const link = document.createElement("a");
@@ -1551,6 +1556,11 @@ async function baixarImagemPainel() {
     console.error("Erro ao gerar imagem do painel:", err);
     mostrarToast("Não foi possível gerar a imagem do painel.", "error");
   } finally {
+    if (painel) painel.classList.remove("is-capturing");
+    if (trackScroll) {
+      trackScroll.scrollLeft = scrollLeftAnterior;
+      trackScroll.scrollTop = scrollTopAnterior;
+    }
     if (btn) {
       btn.disabled = false;
       btn.classList.remove("is-loading");

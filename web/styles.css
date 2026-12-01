@@ -22,7 +22,7 @@ body {
   background-color: var(--color-bg-canvas);
   color: var(--color-text-primary);
   line-height: 1.5;
-  padding: 20px;
+  padding: 14px 16px;
   min-height: 100vh;
 }
 
@@ -40,11 +40,11 @@ textarea {
 
 /* === SHELL PRINCIPAL === */
 .page-shell {
-  max-width: 1740px;
+  max-width: 1880px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 /* === SUPERFÍCIES GLASS / SAND === */
@@ -217,45 +217,57 @@ textarea {
 
 /* === ESTEIRA / TABELA PRINCIPAL === */
 .track-panel {
-  padding: 18px;
+  padding: 12px;
+}
+
+.track-scroll {
+  --col-aditivo-w: 196px;
+  --col-etapa-w: 108px;
   overflow-x: auto;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-cream);
+}
+
+.track-panel.is-capturing .track-scroll {
+  overflow: visible !important;
 }
 
 .grid-container {
   width: 100%;
-  min-width: 1760px; /* largura minima da esteira: aumente para colunas mais largas */
+  min-width: 1120px;
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
-  overflow: hidden;
   background: var(--color-surface-cream);
+  border-radius: var(--radius-md);
 }
 
 .th-aditivo {
-  width: 225px;
+  width: var(--col-aditivo-w);
   background: #000000;
   color: var(--color-accent);
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-align: center;
   vertical-align: middle;
-  padding: 12px 10px;
-  border-right: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 10px 8px;
+  border-right: 1px solid rgba(255, 255, 255, 0.18);
+  border-bottom: 2px solid var(--color-border-pill);
+  border-top-left-radius: calc(var(--radius-md) - 1px);
 }
 
 .th-fluxo-tipo {
-  width: 170px;
+  width: var(--col-etapa-w);
   text-align: center;
   vertical-align: middle;
-  padding: 8px 10px;
-  font-size: 0.72rem;
+  padding: 8px 4px;
+  font-size: 0.68rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   border-right: 2px solid var(--color-border-pill);
 }
 
@@ -266,37 +278,58 @@ textarea {
 }
 
 .th-fluxo-atual {
-  background: var(--color-surface-sand-deep);
-  color: var(--color-text-primary);
-  border-bottom: 1px solid var(--color-border-subtle);
+  background: #000000;
+  color: #ffffff;
+  border-bottom: 2px solid var(--color-border-pill);
 }
 
 .th-step-num {
   background: #1a1a1a;
   color: var(--color-text-inverse);
   font-family: var(--font-display);
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: center;
-  padding: 8px 2px;
+  vertical-align: middle;
+  height: 34px;
+  padding: 0 2px;
   border-right: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 .th-step-num:last-child {
   border-right: none;
+  border-top-right-radius: calc(var(--radius-md) - 1px);
 }
 
 .th-unit-tag {
-  padding: 7px 2px;
+  padding: 6px 1px;
   text-align: center;
-  font-size: 0.65rem;
+  font-size: clamp(0.5rem, 0.56vw, 0.64rem);
   font-weight: 700;
   line-height: 1.15;
   border-right: 1px solid var(--color-border-subtle);
   border-bottom: 2px solid var(--color-border-pill);
   vertical-align: middle;
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.th-unit-tag:last-child {
+  border-right: none;
+}
+
+.grid-container tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.grid-container tbody tr:last-child td:first-child {
+  border-bottom-left-radius: calc(var(--radius-md) - 1px);
+}
+
+.grid-container tbody tr:last-child td:last-child {
+  border-bottom-right-radius: calc(var(--radius-md) - 1px);
 }
 
 /* Cores sutis e harmônicas das unidades sobre a paleta areia */
@@ -316,7 +349,7 @@ textarea {
 }
 
 .td-process-label {
-  padding: 8px 10px;
+  padding: 7px 8px;
   border-bottom: 1px solid var(--color-border-subtle);
   border-right: 1px solid var(--color-border-subtle);
   background: var(--color-surface-cream);
@@ -326,17 +359,17 @@ textarea {
 .process-label-content {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .process-num-box {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: var(--radius-sm);
   color: #ffffff;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: 0.96rem;
   font-variant-numeric: tabular-nums;
   display: flex;
   align-items: center;
@@ -352,7 +385,7 @@ textarea {
 
 .process-title-main {
   font-family: var(--font-display);
-  font-size: 0.84rem;
+  font-size: 0.78rem;
   font-weight: 700;
   color: var(--color-text-primary);
   line-height: 1.15;
@@ -360,7 +393,7 @@ textarea {
 
 .process-title-nup {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.63rem;
   color: var(--color-text-secondary);
   margin-top: 2px;
 }
@@ -369,7 +402,7 @@ textarea {
   padding: 0;
   border-bottom: 1px solid var(--color-border-subtle);
   border-right: 2px solid var(--color-border-pill);
-  background: var(--color-surface-warm);
+  background: var(--color-surface-cream);
   vertical-align: stretch;
 }
 
@@ -397,17 +430,22 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px 8px;
+  padding: 4px 4px;
   background: var(--color-surface-cream);
 }
 
 .stage-pill {
-  font-size: 0.7rem;
+  display: inline-block;
+  text-align: center;
+  font-size: 0.63rem;
   font-weight: 700;
-  padding: 3px 10px;
-  border-radius: var(--radius-pill);
+  line-height: 1.2;
+  padding: 3px 6px;
+  min-width: 76px;
+  max-width: 100%;
+  border-radius: 12px;
   border: 1px solid var(--color-text-primary);
-  white-space: nowrap;
+  word-break: break-word;
 }
 
 .stage-pill:not([class*="bg-"]):not(.is-isgh) {
@@ -433,7 +471,7 @@ textarea {
 }
 
 .td-cell.isgh-manual-cell {
-  background: #f5f2d8;
+  background: var(--color-surface-cream);
 }
 
 .td-cell.trail-visited {
@@ -508,8 +546,9 @@ textarea {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 64px;
-  height: 32px;
+  width: min(92%, 62px);
+  height: auto;
+  aspect-ratio: 2 / 1;
   z-index: var(--z-car);
   cursor: pointer;
   background: transparent;
