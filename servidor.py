@@ -46,8 +46,8 @@ ETAPAS = {
     16: "SESA/COCGE",
     17: "ISGH (E-mail)",
     18: "SESA/SEAFI",
-    20: "SESA/SPJUR",
-    21: "CASA CIVIL",
+    19: "SESA/SPJUR",
+    20: "CASA CIVIL",
 }
 
 ETAPAS_MANUAIS_ISGH = {4, 17}
@@ -137,6 +137,16 @@ def inicializar_dados():
             """,
             [(*item, agora) for item in PROCESSOS_INICIAIS],
         )
+
+    # Normaliza registros legados salvos antes da correção do pulo 18 -> 20
+    cur.execute(
+        "UPDATE processos SET etapa_atual = 19, unidade_atual = ? WHERE etapa_atual = 20 AND UPPER(unidade_atual) LIKE '%SPJUR%'",
+        (ETAPAS[19],),
+    )
+    cur.execute(
+        "UPDATE processos SET etapa_atual = 20, unidade_atual = ? WHERE etapa_atual = 21",
+        (ETAPAS[20],),
+    )
 
     conn.commit()
     conn.close()
@@ -326,14 +336,14 @@ def resolver_etapa_suite(history, etapa_atual=3):
         # Se veio da SEPGI -> Etapa 15
         if anterior_suite == "SEPGI":
             return 15, ETAPAS[15], False
-        # Se veio da SEAFI -> Etapa 20
+        # Se veio da SEAFI -> Etapa 19
         if anterior_suite == "SEAFI":
-            return 20, ETAPAS[20], False
+            return 19, ETAPAS[19], False
         # Se veio da COGCO -> Etapa 11
         if anterior_suite == "COGCO":
             return 11, ETAPAS[11], False
         if atual >= 18:
-            return 20, ETAPAS[20], False
+            return 19, ETAPAS[19], False
         if atual >= 14:
             return 15, ETAPAS[15], False
         return 11, ETAPAS[11], False
@@ -353,7 +363,7 @@ def resolver_etapa_suite(history, etapa_atual=3):
         return 14, ETAPAS[14], False
 
     elif atual_suite == "CASA_CIVIL":
-        return 21, ETAPAS[21], False
+        return 20, ETAPAS[20], False
 
     elif atual_suite == "SEADE":
         return 2, ETAPAS[2], False

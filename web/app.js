@@ -2,7 +2,7 @@
    Lógica do Painel de Aditivos — SESA/CE
    ========================================================================== */
 
-const COLUNAS_STEPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21];
+const COLUNAS_STEPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 
 const ETAPAS_INFO = {
   1:  { nome: "1 - SUPERINTENDÊNCIA", unidade: "Superintendência", corClass: "bg-super" },
@@ -23,9 +23,18 @@ const ETAPAS_INFO = {
   16: { nome: "16 - COCGE",           unidade: "SESA/COCGE",       corClass: "bg-cocge" },
   17: { nome: "17 - ISGH (E-mail)",   unidade: "ISGH (E-mail)",    corClass: "is-isgh" },
   18: { nome: "18 - SEAFI",           unidade: "SESA/SEAFI",       corClass: "bg-seafi" },
-  20: { nome: "20 - SPJUR",           unidade: "SESA/SPJUR",       corClass: "bg-spjur" },
-  21: { nome: "21 - CASA CIVIL",      unidade: "CASA CIVIL",       corClass: "bg-casaciv" },
+  19: { nome: "19 - SPJUR",           unidade: "SESA/SPJUR",       corClass: "bg-spjur" },
+  20: { nome: "20 - CASA CIVIL",      unidade: "CASA CIVIL",       corClass: "bg-casaciv" },
 };
+
+function normalizarEtapaLegada(etapa, unidade) {
+  const n = Number(etapa);
+  const u = String(unidade || "").toUpperCase();
+  // Compatibilidade com registros salvos antes da correção do pulo 18 -> 20
+  if (n === 21) return 20;
+  if (n === 20 && (u.includes("SPJUR") || u.includes("COJUR") || u.includes("CELAC"))) return 19;
+  return n;
+}
 
 const ROTULOS_TIPO_MOVIMENTO = {
   AVANCO_ISGH:         "Envio ao ISGH",
@@ -221,16 +230,39 @@ async function carregarEstadoNuvem(semearSeVazio = false) {
   }
 
   const mapa = dados.processos;
+  const correcoesNuvem = [];
   PROCESSOS.forEach((proc) => {
     const item = Array.isArray(mapa) ? mapa[proc.num] : mapa[String(proc.num)];
-    if (item && ETAPAS_INFO[item.etapaAtual]) {
-      proc.etapaAtual = item.etapaAtual;
-      proc.unidadeAtual = item.unidadeAtual || obterUnidadePorEtapa(item.etapaAtual);
+    if (!item) return;
+    const etapaNorm = normalizarEtapaLegada(item.etapaAtual, item.unidadeAtual);
+    if (ETAPAS_INFO[etapaNorm]) {
+      proc.etapaAtual = etapaNorm;
+      proc.unidadeAtual = item.unidadeAtual || obterUnidadePorEtapa(etapaNorm);
       if (item.permanencia) proc.permanencia = item.permanencia;
       if (item.statusNivel) proc.statusNivel = item.statusNivel;
       proc.ultimaNota = item.ultimaNota || null;
+
+      if (etapaNorm !== Number(item.etapaAtual)) {
+        correcoesNuvem.push(
+          fetch(`${firebaseBaseUrl}/painel/v2/processos/${proc.num}.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              num: proc.num,
+              etapaAtual: proc.etapaAtual,
+              unidadeAtual: obterUnidadePorEtapa(proc.etapaAtual),
+              permanencia: proc.permanencia,
+              statusNivel: proc.statusNivel,
+              ultimaNota: proc.ultimaNota || null,
+            }),
+          }).catch(() => {})
+        );
+      }
     }
   });
+  if (correcoesNuvem.length > 0) {
+    Promise.all(correcoesNuvem);
+  }
 
   if (dados.meta) {
     ultimaAtualizacaoNuvem = dados.meta.ultimaAtualizacao || "";
@@ -349,8 +381,9 @@ async function carregarProcessosDoServidor() {
       const p = PROCESSOS.find((item) => item.num === r.numero);
       if (!p) return;
 
-      p.etapaAtual = r.etapa_atual;
-      p.unidadeAtual = r.unidade_atual || obterUnidadePorEtapa(r.etapa_atual);
+      const etapaNorm = normalizarEtapaLegada(r.etapa_atual, r.unidade_atual);
+      p.etapaAtual = ETAPAS_INFO[etapaNorm] ? etapaNorm : p.etapaAtual;
+      p.unidadeAtual = r.unidade_atual || obterUnidadePorEtapa(p.etapaAtual);
       p.responsavel = r.responsavel || p.responsavel;
       p.permanencia = r.permanencia || p.permanencia;
       p.statusNivel = r.status_nivel || p.statusNivel;
@@ -386,9 +419,10 @@ function carregarEstadoLocal() {
       const dados = JSON.parse(salvo);
       dados.forEach((item) => {
         const proc = PROCESSOS.find((p) => p.num === item.num);
-        if (proc && ETAPAS_INFO[item.etapaAtual]) {
-          proc.etapaAtual = item.etapaAtual;
-          proc.unidadeAtual = obterUnidadePorEtapa(item.etapaAtual);
+        const etapaNorm = normalizarEtapaLegada(item.etapaAtual, item.unidadeAtual);
+        if (proc && ETAPAS_INFO[etapaNorm]) {
+          proc.etapaAtual = etapaNorm;
+          proc.unidadeAtual = obterUnidadePorEtapa(etapaNorm);
           proc.ultimaNota = item.ultimaNota || null;
         }
       });
@@ -1199,7 +1233,7 @@ function resolverEtapaSuite(history, etapaAtual) {
       return { etapa: 3, unidade: obterUnidadePorEtapa(3), preservadoIsgh: false };
 
     case "SPJUR":
-      // A SPJUR aparece nas etapas 11, 15 e 20 (inclui COJUR / CELAC / SPJUR).
+      // A SPJUR aparece nas etapas 11, 15 e 19 (inclui COJUR / CELAC / SPJUR).
       // Regra explícita: Se o carrinho já está na Etapa 15 e no Suite aparece na COJUR/SPJUR, mantém na Etapa 15!
       if (atual === 15) {
         return { etapa: 15, unidade: obterUnidadePorEtapa(15), preservadoIsgh: false };
@@ -1210,9 +1244,9 @@ function resolverEtapaSuite(history, etapaAtual) {
         return { etapa: 15, unidade: obterUnidadePorEtapa(15), preservadoIsgh: false };
       }
 
-      // Se veio da SEAFI (etapa 18) para a SPJUR -> Etapa 20!
+      // Se veio da SEAFI (etapa 18) para a SPJUR -> Etapa 19!
       if (anteriorSuite === "SEAFI") {
-        return { etapa: 20, unidade: obterUnidadePorEtapa(20), preservadoIsgh: false };
+        return { etapa: 19, unidade: obterUnidadePorEtapa(19), preservadoIsgh: false };
       }
 
       // Se veio da COGCO (etapa 10) para a SPJUR -> Etapa 11!
@@ -1222,7 +1256,7 @@ function resolverEtapaSuite(history, etapaAtual) {
 
       // Fallbacks contextuais pelo posicionamento na esteira:
       if (atual >= 18) {
-        return { etapa: 20, unidade: obterUnidadePorEtapa(20), preservadoIsgh: false };
+        return { etapa: 19, unidade: obterUnidadePorEtapa(19), preservadoIsgh: false };
       }
       if (atual >= 14) {
         return { etapa: 15, unidade: obterUnidadePorEtapa(15), preservadoIsgh: false };
@@ -1249,7 +1283,7 @@ function resolverEtapaSuite(history, etapaAtual) {
       return { etapa: 14, unidade: obterUnidadePorEtapa(14), preservadoIsgh: false };
 
     case "CASA_CIVIL":
-      return { etapa: 21, unidade: obterUnidadePorEtapa(21), preservadoIsgh: false };
+      return { etapa: 20, unidade: obterUnidadePorEtapa(20), preservadoIsgh: false };
 
     case "SEADE":
       return { etapa: 2, unidade: obterUnidadePorEtapa(2), preservadoIsgh: false };
