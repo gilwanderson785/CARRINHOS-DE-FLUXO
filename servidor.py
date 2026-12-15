@@ -46,8 +46,9 @@ ETAPAS = {
     16: "SESA/COCGE",
     17: "ISGH (E-mail)",
     18: "SESA/SEAFI",
-    19: "SESA/SPJUR",
-    20: "CASA CIVIL",
+    19: "SESA/COGCO",
+    20: "SESA/SPJUR",
+    21: "CASA CIVIL",
 }
 
 ETAPAS_MANUAIS_ISGH = {4, 17}
@@ -138,13 +139,13 @@ def inicializar_dados():
             [(*item, agora) for item in PROCESSOS_INICIAIS],
         )
 
-    # Normaliza registros legados salvos antes da correção do pulo 18 -> 20
+    # Normaliza registros legados salvos antes da inclusão da etapa 19 (COGCO)
     cur.execute(
-        "UPDATE processos SET etapa_atual = 19, unidade_atual = ? WHERE etapa_atual = 20 AND UPPER(unidade_atual) LIKE '%SPJUR%'",
-        (ETAPAS[19],),
+        "UPDATE processos SET etapa_atual = 21, unidade_atual = ? WHERE etapa_atual = 20 AND UPPER(unidade_atual) LIKE '%CASA CIVIL%'",
+        (ETAPAS[21],),
     )
     cur.execute(
-        "UPDATE processos SET etapa_atual = 20, unidade_atual = ? WHERE etapa_atual = 21",
+        "UPDATE processos SET etapa_atual = 20, unidade_atual = ? WHERE etapa_atual = 19 AND (UPPER(unidade_atual) LIKE '%SPJUR%' OR UPPER(unidade_atual) LIKE '%COJUR%' OR UPPER(unidade_atual) LIKE '%CELAC%')",
         (ETAPAS[20],),
     )
 
@@ -330,20 +331,29 @@ def resolver_etapa_suite(history, etapa_atual=3):
         return 3, ETAPAS[3], False
 
     elif atual_suite == "SPJUR":
+        # A SPJUR aparece nas etapas 11, 15 e 20 (inclui COJUR / CELAC / SPJUR)
         # Se já está na etapa 15 e no Suite aparece na COJUR/SPJUR, mantém na etapa 15
         if atual == 15:
             return 15, ETAPAS[15], False
         # Se veio da SEPGI -> Etapa 15
         if anterior_suite == "SEPGI":
             return 15, ETAPAS[15], False
-        # Se veio da SEAFI -> Etapa 19
+        # Se veio da SEAFI -> Etapa 20
         if anterior_suite == "SEAFI":
-            return 19, ETAPAS[19], False
-        # Se veio da COGCO -> Etapa 11
+            return 20, ETAPAS[20], False
+        # Se veio da COGCO: se já passou pela SEAFI na 2ª fase (etapa 19) -> Etapa 20; senão (etapa 10) -> Etapa 11
         if anterior_suite == "COGCO":
+            passou_pela_seafi = "SEAFI" in setores[1:]
+            apos_segunda_fase = (
+                atual >= 18
+                or "SEAFI" in setores[2:]
+                or (passou_pela_seafi and "SEPGI" in setores[1:])
+            )
+            if passou_pela_seafi and apos_segunda_fase:
+                return 20, ETAPAS[20], False
             return 11, ETAPAS[11], False
         if atual >= 18:
-            return 19, ETAPAS[19], False
+            return 20, ETAPAS[20], False
         if atual >= 14:
             return 15, ETAPAS[15], False
         return 11, ETAPAS[11], False
@@ -357,13 +367,21 @@ def resolver_etapa_suite(history, etapa_atual=3):
         return 6, ETAPAS[6], False
 
     elif atual_suite == "COGCO":
+        # A COGCO aparece nas etapas 10 e 19.
+        # Regra explícita (independente do processo): o carrinho só pode ir para a Etapa 19 (COGCO)
+        # quando tiver passado pela SEAFI.
+        passou_pela_seafi = "SEAFI" in setores[1:]
+        veio_da_seafi = anterior_suite == "SEAFI"
+        apos_segunda_fase = veio_da_seafi or atual >= 18 or "SEPGI" in setores[1:]
+        if passou_pela_seafi and apos_segunda_fase:
+            return 19, ETAPAS[19], False
         return 10, ETAPAS[10], False
 
     elif atual_suite == "SEPGI":
         return 14, ETAPAS[14], False
 
     elif atual_suite == "CASA_CIVIL":
-        return 20, ETAPAS[20], False
+        return 21, ETAPAS[21], False
 
     elif atual_suite == "SEADE":
         return 2, ETAPAS[2], False

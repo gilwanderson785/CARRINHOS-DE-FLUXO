@@ -2,7 +2,7 @@
    Lógica do Painel de Aditivos — SESA/CE
    ========================================================================== */
 
-const COLUNAS_STEPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+const COLUNAS_STEPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
 
 const ETAPAS_INFO = {
   1:  { nome: "1 - SUPERINTENDÊNCIA", unidade: "Superintendência", corClass: "bg-super" },
@@ -23,16 +23,17 @@ const ETAPAS_INFO = {
   16: { nome: "16 - COCGE",           unidade: "SESA/COCGE",       corClass: "bg-cocge" },
   17: { nome: "17 - ISGH (E-mail)",   unidade: "ISGH (E-mail)",    corClass: "is-isgh" },
   18: { nome: "18 - SEAFI",           unidade: "SESA/SEAFI",       corClass: "bg-seafi" },
-  19: { nome: "19 - SPJUR",           unidade: "SESA/SPJUR",       corClass: "bg-spjur" },
-  20: { nome: "20 - CASA CIVIL",      unidade: "CASA CIVIL",       corClass: "bg-casaciv" },
+  19: { nome: "19 - COGCO",           unidade: "SESA/COGCO",       corClass: "bg-cogco" },
+  20: { nome: "20 - SPJUR",           unidade: "SESA/SPJUR",       corClass: "bg-spjur" },
+  21: { nome: "21 - CASA CIVIL",      unidade: "CASA CIVIL",       corClass: "bg-casaciv" },
 };
 
 function normalizarEtapaLegada(etapa, unidade) {
   const n = Number(etapa);
   const u = String(unidade || "").toUpperCase();
-  // Compatibilidade com registros salvos antes da correção do pulo 18 -> 20
-  if (n === 21) return 20;
-  if (n === 20 && (u.includes("SPJUR") || u.includes("COJUR") || u.includes("CELAC"))) return 19;
+  // Compatibilidade com registros salvos antes da inclusão da etapa 19 (COGCO)
+  if (n === 20 && u.includes("CASA CIVIL")) return 21;
+  if (n === 19 && (u.includes("SPJUR") || u.includes("COJUR") || u.includes("CELAC"))) return 20;
   return n;
 }
 
@@ -1232,8 +1233,8 @@ function resolverEtapaSuite(history, etapaAtual) {
 
       return { etapa: 3, unidade: obterUnidadePorEtapa(3), preservadoIsgh: false };
 
-    case "SPJUR":
-      // A SPJUR aparece nas etapas 11, 15 e 19 (inclui COJUR / CELAC / SPJUR).
+    case "SPJUR": {
+      // A SPJUR aparece nas etapas 11, 15 e 20 (inclui COJUR / CELAC / SPJUR).
       // Regra explícita: Se o carrinho já está na Etapa 15 e no Suite aparece na COJUR/SPJUR, mantém na Etapa 15!
       if (atual === 15) {
         return { etapa: 15, unidade: obterUnidadePorEtapa(15), preservadoIsgh: false };
@@ -1244,24 +1245,33 @@ function resolverEtapaSuite(history, etapaAtual) {
         return { etapa: 15, unidade: obterUnidadePorEtapa(15), preservadoIsgh: false };
       }
 
-      // Se veio da SEAFI (etapa 18) para a SPJUR -> Etapa 19!
+      // Se veio da SEAFI (etapa 18) para a SPJUR -> Etapa 20!
       if (anteriorSuite === "SEAFI") {
-        return { etapa: 19, unidade: obterUnidadePorEtapa(19), preservadoIsgh: false };
+        return { etapa: 20, unidade: obterUnidadePorEtapa(20), preservadoIsgh: false };
       }
 
-      // Se veio da COGCO (etapa 10) para a SPJUR -> Etapa 11!
+      // Se veio da COGCO: se já passou pela SEAFI na 2ª fase (etapa 19) -> Etapa 20; senão (etapa 10) -> Etapa 11!
       if (anteriorSuite === "COGCO") {
+        const passouPelaSeafi = setores.slice(1).includes("SEAFI");
+        const aposSegundaFase =
+          atual >= 18 ||
+          setores.slice(2).includes("SEAFI") ||
+          (passouPelaSeafi && setores.slice(1).includes("SEPGI"));
+        if (passouPelaSeafi && aposSegundaFase) {
+          return { etapa: 20, unidade: obterUnidadePorEtapa(20), preservadoIsgh: false };
+        }
         return { etapa: 11, unidade: obterUnidadePorEtapa(11), preservadoIsgh: false };
       }
 
       // Fallbacks contextuais pelo posicionamento na esteira:
       if (atual >= 18) {
-        return { etapa: 19, unidade: obterUnidadePorEtapa(19), preservadoIsgh: false };
+        return { etapa: 20, unidade: obterUnidadePorEtapa(20), preservadoIsgh: false };
       }
       if (atual >= 14) {
         return { etapa: 15, unidade: obterUnidadePorEtapa(15), preservadoIsgh: false };
       }
       return { etapa: 11, unidade: obterUnidadePorEtapa(11), preservadoIsgh: false };
+    }
 
     case "SEAFI":
       // A SEAFI aparece nas etapas 12 e 18.
@@ -1276,14 +1286,24 @@ function resolverEtapaSuite(history, etapaAtual) {
     case "COGEO":
       return { etapa: 6, unidade: obterUnidadePorEtapa(6), preservadoIsgh: false };
 
-    case "COGCO":
+    case "COGCO": {
+      // A COGCO aparece nas etapas 10 e 19.
+      // Regra explícita (independente do processo): o carrinho só pode ir para a Etapa 19 (COGCO)
+      // quando tiver passado pela SEAFI.
+      const passouPelaSeafi = setores.slice(1).includes("SEAFI");
+      const veioDaSeafi = anteriorSuite === "SEAFI";
+      const aposSegundaFase = veioDaSeafi || atual >= 18 || setores.slice(1).includes("SEPGI");
+      if (passouPelaSeafi && aposSegundaFase) {
+        return { etapa: 19, unidade: obterUnidadePorEtapa(19), preservadoIsgh: false };
+      }
       return { etapa: 10, unidade: obterUnidadePorEtapa(10), preservadoIsgh: false };
+    }
 
     case "SEPGI":
       return { etapa: 14, unidade: obterUnidadePorEtapa(14), preservadoIsgh: false };
 
     case "CASA_CIVIL":
-      return { etapa: 20, unidade: obterUnidadePorEtapa(20), preservadoIsgh: false };
+      return { etapa: 21, unidade: obterUnidadePorEtapa(21), preservadoIsgh: false };
 
     case "SEADE":
       return { etapa: 2, unidade: obterUnidadePorEtapa(2), preservadoIsgh: false };
