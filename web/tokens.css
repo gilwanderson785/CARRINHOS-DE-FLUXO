@@ -7,7 +7,10 @@
   /* === CORES: MARCA, ACENTO E STATUS === */
   --color-accent: #ffff23;
   --color-accent-bright: #ffff69;
+  --color-accent-soft: rgba(255, 255, 35, 0.24);
+  --color-accent-ring: rgba(255, 255, 35, 0.85);
   --color-status-active: #60d574;
+  --color-status-active-soft: rgba(96, 213, 116, 0.22);
   --color-status-warning: #d97706;
   --color-status-critical: #b91c1c;
 
@@ -20,6 +23,8 @@
   --color-surface-cream: #ebeada;
   --color-surface-hover: #c9c8ba;
   --color-surface-hover-soft: #edecda;
+  --color-track-row-hover: #f2f1e4;
+  --color-border-highlight: rgba(255, 255, 255, 0.52);
 
   /* === CORES: SUPERFÍCIES (TEMA ESCURO — MODAIS E CABEÇALHOS) === */
   --color-dark-bg-start: #000000;
@@ -73,10 +78,12 @@
   --blur-lg: blur(15px);
 
   /* === MOTION === */
+  --dur-xs: 0.14s;
   --dur-fast: 0.2s;
   --dur-base: 0.3s;
   --dur-slow: 0.4s;
   --ease-ui: ease;
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-popup: cubic-bezier(0.25, 0.46, 0.45, 0.94);
 
   /* === Z-INDEX SEMÂNTICO === */

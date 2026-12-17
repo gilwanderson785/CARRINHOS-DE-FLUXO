@@ -84,6 +84,561 @@ const modalState = {
 let carrinhoControleRapido = null;
 
 /* ==========================================================================
+   Motor de Animações GSAP (Core, Timeline, Flip, Utils e Performance)
+   ========================================================================== */
+
+const gsapMotion = {
+  ativo: false,
+  flipAtivo: false,
+  introExecutada: false,
+  mediaReduced: null,
+  etapasRenderizadas: new Map(),
+  elementosCarrinho: new Map(),
+  timersDestaqueColuna: new Map(),
+  tlQuickBar: null,
+  tlsModal: new Map(),
+  calcDuracaoMovimento: null,
+  clampInclinacao: null,
+  normalizarEtapa: null,
+};
+
+function prefereMovimentoReduzido() {
+  return Boolean(gsapMotion.mediaReduced && gsapMotion.mediaReduced.matches);
+}
+
+function podeAnimar() {
+  return gsapMotion.ativo && !prefereMovimentoReduzido();
+}
+
+function podeAnimarFlip() {
+  return gsapMotion.ativo && gsapMotion.flipAtivo && !prefereMovimentoReduzido();
+}
+
+function inicializarMotorAnimacao() {
+  if (typeof window.matchMedia === "function") {
+    gsapMotion.mediaReduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  }
+
+  if (typeof window.gsap === "undefined") {
+    return;
+  }
+
+  gsapMotion.ativo = true;
+  document.documentElement.classList.add("has-gsap");
+
+  if (typeof window.Flip !== "undefined") {
+    gsap.registerPlugin(Flip);
+    gsapMotion.flipAtivo = true;
+  }
+
+  gsap.defaults({
+    duration: 0.45,
+    ease: "power2.out",
+  });
+
+  // Funções reutilizáveis criadas com gsap.utils (evita recriação em cada movimento)
+  gsapMotion.calcDuracaoMovimento = gsap.utils.pipe(
+    (delta) => Math.abs(delta),
+    gsap.utils.clamp(1, 20),
+    gsap.utils.mapRange(1, 20, 0.42, 0.84)
+  );
+  gsapMotion.clampInclinacao = gsap.utils.clamp(-4.2, 4.2);
+  gsapMotion.normalizarEtapa = gsap.utils.normalize(1, COLUNAS_STEPS.length);
+
+  // Estado inicial oculto via autoAlpha nos elementos flutuantes gerenciados pelo GSAP
+  ["movimentoModal", "historicoModal"].forEach((id) => {
+    const overlay = document.getElementById(id);
+    if (overlay && !overlay.classList.contains("open")) {
+      gsap.set(overlay, { autoAlpha: 0 });
+    }
+  });
+  const quickBar = document.getElementById("carQuickBar");
+  if (quickBar && !quickBar.classList.contains("open")) {
+    gsap.set(quickBar, { autoAlpha: 0, y: 20, scale: 0.95 });
+  }
+}
+
+function executarIntroTimeline() {
+  if (gsapMotion.introExecutada || !podeAnimar()) {
+    gsapMotion.introExecutada = true;
+    return;
+  }
+  gsapMotion.introExecutada = true;
+
+  const headerPills = gsap.utils.toArray(".brand-pills .pill-label");
+  const headerTexts = gsap.utils.toArray(".page-title, .page-subtitle");
+  const headerBtns = gsap.utils.toArray(".header-actions .btn");
+  const stepNums = gsap.utils.toArray(".th-step-num");
+  const unitTags = gsap.utils.toArray(".th-unit-tag");
+  const rows = gsap.utils.toArray("#gridBody .tr-process");
+  const cars = gsap.utils.toArray("#gridBody .f1-car-wrapper");
+  const cards = gsap.utils.toArray("#statusCardsContainer .status-card");
+
+  const tl = gsap.timeline({
+    defaults: { ease: "power3.out" },
+  });
+
+  tl.addLabel("header", 0)
+    .from(".top-header", {
+      y: -14,
+      opacity: 0,
+      duration: 0.46,
+      clearProps: "transform,opacity",
+    }, "header")
+    .from(headerPills, {
+      y: -8,
+      opacity: 0,
+      duration: 0.34,
+      stagger: 0.06,
+      clearProps: "transform,opacity",
+    }, "header+=0.08")
+    .from(headerTexts, {
+      y: 12,
+      opacity: 0,
+      duration: 0.42,
+      stagger: 0.07,
+      clearProps: "transform,opacity",
+    }, "header+=0.10")
+    .from(headerBtns, {
+      y: -8,
+      scale: 0.95,
+      opacity: 0,
+      duration: 0.36,
+      stagger: 0.05,
+      clearProps: "transform,opacity",
+    }, "header+=0.14");
+
+  tl.addLabel("track", "header+=0.20")
+    .from(".track-panel", {
+      y: 16,
+      opacity: 0,
+      duration: 0.46,
+      clearProps: "transform,opacity",
+    }, "track")
+    .from(stepNums, {
+      y: -6,
+      opacity: 0,
+      duration: 0.28,
+      stagger: { amount: 0.26, from: "start" },
+      clearProps: "transform,opacity",
+    }, "track+=0.06")
+    .from(unitTags, {
+      opacity: 0,
+      duration: 0.26,
+      stagger: { amount: 0.24, from: "start" },
+      clearProps: "opacity",
+    }, "track+=0.09")
+    .from(rows, {
+      x: -10,
+      opacity: 0,
+      duration: 0.34,
+      stagger: { amount: 0.28, from: "start" },
+      clearProps: "transform,opacity",
+    }, "track+=0.10");
+
+  if (cars.length > 0) {
+    tl.addLabel("cars", "track+=0.26")
+      .from(cars, {
+        x: -22,
+        scale: 0.84,
+        opacity: 0,
+        duration: 0.46,
+        ease: "back.out(1.45)",
+        stagger: { amount: 0.32, from: "start" },
+        clearProps: "transform,opacity",
+      }, "cars");
+  }
+
+  tl.addLabel("cards", "track+=0.34")
+    .from(".section-header", {
+      y: 12,
+      opacity: 0,
+      duration: 0.38,
+      clearProps: "transform,opacity",
+    }, "cards")
+    .from(cards, {
+      y: 16,
+      opacity: 0,
+      duration: 0.40,
+      stagger: { amount: 0.32, from: "start" },
+      clearProps: "transform,opacity",
+    }, "cards+=0.06")
+    .from(".legend-row", {
+      y: 10,
+      opacity: 0,
+      duration: 0.34,
+      clearProps: "transform,opacity",
+    }, "cards+=0.24");
+}
+
+function destacarColunaDestino(stepNum) {
+  const th = document.querySelector(`.th-step-num[data-col="${stepNum}"]`);
+  if (!th) return;
+
+  const timerAnterior = gsapMotion.timersDestaqueColuna.get(stepNum);
+  if (timerAnterior) timerAnterior.kill();
+
+  th.classList.add("is-dest-highlight");
+  if (podeAnimar()) {
+    gsap.killTweensOf(th);
+    gsap.fromTo(
+      th,
+      { scale: 0.92 },
+      { scale: 1, duration: 0.34, ease: "back.out(1.8)", clearProps: "transform" }
+    );
+  }
+
+  const timer = gsap.delayedCall(0.95, () => {
+    th.classList.remove("is-dest-highlight");
+    gsapMotion.timersDestaqueColuna.delete(stepNum);
+  });
+  gsapMotion.timersDestaqueColuna.set(stepNum, timer);
+}
+
+function animarAnelChegadaCelula(cell) {
+  if (!cell || !podeAnimar()) return;
+  const inner = cell.querySelector(".cell-stage-inner") || cell;
+  inner.querySelectorAll(".cell-arrival-ring").forEach((el) => {
+    gsap.killTweensOf(el);
+    el.remove();
+  });
+
+  const ring = document.createElement("span");
+  ring.className = "cell-arrival-ring";
+  ring.setAttribute("aria-hidden", "true");
+  inner.appendChild(ring);
+
+  gsap.fromTo(
+    ring,
+    { scale: 0.72, opacity: 0.95 },
+    {
+      scale: 1.08,
+      opacity: 0,
+      duration: 0.65,
+      ease: "power2.out",
+      onComplete: () => ring.remove(),
+    }
+  );
+}
+
+function animarMovimentacoesCarrinhos(movimentos, flipState) {
+  if (!podeAnimar() || !movimentos.length) return;
+
+  const maiorSalto = movimentos.reduce((acc, m) => Math.max(acc, Math.abs(m.delta)), 1);
+  const duracaoFlip = gsapMotion.calcDuracaoMovimento
+    ? gsapMotion.calcDuracaoMovimento(maiorSalto)
+    : 0.52;
+
+  const movedCarEls = movimentos
+    .map((m) => gsapMotion.elementosCarrinho.get(m.proc.num))
+    .filter(Boolean);
+
+  if (flipState && podeAnimarFlip() && movedCarEls.length > 0) {
+    movedCarEls.forEach((el) => {
+      el.style.zIndex = "30";
+    });
+    Flip.from(flipState, {
+      targets: movedCarEls,
+      duration: duracaoFlip,
+      ease: "power3.inOut",
+      simple: true,
+      stagger: movedCarEls.length > 1 ? 0.045 : 0,
+      onComplete: () => {
+        movedCarEls.forEach((el) => {
+          el.style.zIndex = "";
+        });
+      },
+    });
+  }
+
+  movimentos.forEach((mov, idx) => {
+    const carEl = gsapMotion.elementosCarrinho.get(mov.proc.num);
+    const svgEl = carEl ? carEl.querySelector(".car-svg") : null;
+    const duracaoItem = gsapMotion.calcDuracaoMovimento
+      ? gsapMotion.calcDuracaoMovimento(mov.delta)
+      : duracaoFlip;
+    const atraso = movimentos.length > 1 ? idx * 0.045 : 0;
+
+    // Animação esportiva no SVG interno (não conflita com o x/y do Flip no wrapper)
+    if (svgEl) {
+      gsap.killTweensOf(svgEl);
+      const tilt = gsapMotion.clampInclinacao
+        ? gsapMotion.clampInclinacao(mov.delta > 0 ? -3.4 : 3.4)
+        : (mov.delta > 0 ? -3.4 : 3.4);
+
+      const tlCar = gsap.timeline({ delay: atraso });
+      tlCar
+        .to(svgEl, {
+          rotation: tilt,
+          scaleX: 1.07,
+          scaleY: 0.94,
+          y: -2,
+          duration: duracaoItem * 0.45,
+          ease: "power2.out",
+        })
+        .to(svgEl, {
+          rotation: 0,
+          scaleX: 1,
+          scaleY: 1,
+          y: 0,
+          duration: Math.max(0.28, duracaoItem * 0.55),
+          ease: "back.out(1.9)",
+          clearProps: "transform",
+        });
+    }
+
+    // Destaque na célula e coluna de destino sincronizado com o pouso do carrinho
+    const targetCell = document.getElementById(`cell-${mov.proc.num}-${mov.para}`);
+    gsap.delayedCall(atraso + duracaoItem * 0.55, () => {
+      animarAnelChegadaCelula(targetCell);
+      destacarColunaDestino(mov.para);
+    });
+
+    // Pulso suave na pílula de Etapa Atual
+    const pill = document.querySelector(`#split-bottom-${mov.proc.num} .stage-pill`);
+    if (pill) {
+      gsap.killTweensOf(pill);
+      gsap.fromTo(
+        pill,
+        { scale: 0.86, opacity: 0.45 },
+        {
+          scale: 1,
+          opacity: 1,
+          duration: 0.36,
+          delay: atraso + 0.08,
+          ease: "back.out(1.6)",
+          clearProps: "transform,opacity",
+        }
+      );
+    }
+
+    // Garante visibilidade horizontal suave quando apenas 1 carrinho se move
+    if (movimentos.length === 1 && targetCell) {
+      const trackScroll = document.getElementById("trackScroll");
+      if (trackScroll && trackScroll.scrollWidth > trackScroll.clientWidth) {
+        const cellRect = targetCell.getBoundingClientRect();
+        const scrollRect = trackScroll.getBoundingClientRect();
+        if (cellRect.left < scrollRect.left + 280 || cellRect.right > scrollRect.right - 24) {
+          targetCell.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+        }
+      }
+    }
+  });
+}
+
+function vincularMicrointeracoesCarrinho(carEl) {
+  const getSvg = () => carEl.querySelector(".car-svg");
+
+  carEl.addEventListener("pointerenter", () => {
+    if (!podeAnimar()) return;
+    const svg = getSvg();
+    if (!svg) return;
+    gsap.to(svg, {
+      y: -3,
+      scale: 1.14,
+      rotation: -1.6,
+      duration: 0.22,
+      ease: "power2.out",
+      overwrite: "auto",
+    });
+  });
+
+  carEl.addEventListener("pointerleave", () => {
+    if (!podeAnimar()) return;
+    const svg = getSvg();
+    if (!svg) return;
+    gsap.to(svg, {
+      y: 0,
+      scale: 1,
+      rotation: 0,
+      duration: 0.24,
+      ease: "power2.out",
+      overwrite: "auto",
+    });
+  });
+
+  carEl.addEventListener("pointerdown", () => {
+    if (!podeAnimar()) return;
+    const svg = getSvg();
+    if (!svg) return;
+    gsap.to(svg, {
+      scale: 0.94,
+      y: 0,
+      duration: 0.10,
+      ease: "power2.out",
+      overwrite: "auto",
+    });
+  });
+
+  carEl.addEventListener("pointerup", () => {
+    if (!podeAnimar()) return;
+    const svg = getSvg();
+    if (!svg) return;
+    gsap.to(svg, {
+      scale: 1.12,
+      y: -3,
+      duration: 0.22,
+      ease: "back.out(2.2)",
+      overwrite: "auto",
+    });
+  });
+}
+
+function registrarMicrointeracoes() {
+  // Delegação eficiente para botões (.btn) — cobre também botões dinâmicos do ISGH
+  document.addEventListener("pointerover", (event) => {
+    if (!podeAnimar()) return;
+    const btn = event.target.closest(".btn");
+    if (!btn || btn.disabled || btn.contains(event.relatedTarget)) return;
+    gsap.to(btn, {
+      y: -1.5,
+      duration: 0.18,
+      ease: "power2.out",
+      overwrite: "auto",
+    });
+  });
+
+  document.addEventListener("pointerout", (event) => {
+    if (!podeAnimar()) return;
+    const btn = event.target.closest(".btn");
+    if (!btn || btn.contains(event.relatedTarget)) return;
+    gsap.to(btn, {
+      y: 0,
+      scale: 1,
+      duration: 0.20,
+      ease: "power2.out",
+      overwrite: "auto",
+    });
+  });
+
+  document.addEventListener("pointerdown", (event) => {
+    if (!podeAnimar()) return;
+    const btn = event.target.closest(".btn");
+    if (!btn || btn.disabled) return;
+    gsap.to(btn, {
+      scale: 0.96,
+      y: 0,
+      duration: 0.10,
+      ease: "power2.out",
+      overwrite: "auto",
+    });
+  });
+
+  document.addEventListener("pointerup", (event) => {
+    if (!podeAnimar()) return;
+    const btn = event.target.closest(".btn");
+    if (!btn || btn.disabled) return;
+    gsap.to(btn, {
+      scale: 1,
+      y: -1.5,
+      duration: 0.22,
+      ease: "back.out(2.2)",
+      overwrite: "auto",
+    });
+  });
+}
+
+function animarAbrirModal(modalId) {
+  const overlay = document.getElementById(modalId);
+  if (!overlay) return;
+
+  const card = overlay.querySelector(".modal-card");
+  overlay.classList.add("open");
+
+  if (!podeAnimar() || !card) {
+    if (gsapMotion.ativo) {
+      gsap.set(overlay, { autoAlpha: 1 });
+      if (card) gsap.set(card, { clearProps: "transform,opacity" });
+    }
+    return;
+  }
+
+  const tlAnterior = gsapMotion.tlsModal.get(modalId);
+  if (tlAnterior) tlAnterior.kill();
+  gsap.killTweensOf([overlay, card]);
+
+  const tl = gsap.timeline();
+  tl.fromTo(
+    overlay,
+    { autoAlpha: 0 },
+    { autoAlpha: 1, duration: 0.22, ease: "power2.out" },
+    0
+  ).fromTo(
+    card,
+    { y: 18, scale: 0.94, opacity: 0 },
+    {
+      y: 0,
+      scale: 1,
+      opacity: 1,
+      duration: 0.34,
+      ease: "power3.out",
+      clearProps: "transform",
+    },
+    0.04
+  );
+
+  gsapMotion.tlsModal.set(modalId, tl);
+}
+
+function animarFecharModal(modalId) {
+  const overlay = document.getElementById(modalId);
+  if (!overlay) return;
+
+  const card = overlay.querySelector(".modal-card");
+  if (!podeAnimar() || !card || !overlay.classList.contains("open")) {
+    overlay.classList.remove("open");
+    if (gsapMotion.ativo) {
+      gsap.set(overlay, { autoAlpha: 0 });
+    }
+    return;
+  }
+
+  const tlAnterior = gsapMotion.tlsModal.get(modalId);
+  if (tlAnterior) tlAnterior.kill();
+  gsap.killTweensOf([overlay, card]);
+
+  const tl = gsap.timeline({
+    onComplete: () => {
+      overlay.classList.remove("open");
+    },
+  });
+
+  tl.to(card, {
+    y: 12,
+    scale: 0.96,
+    opacity: 0,
+    duration: 0.20,
+    ease: "power2.in",
+  }, 0).to(
+    overlay,
+    { autoAlpha: 0, duration: 0.22, ease: "power2.in" },
+    0.02
+  );
+
+  gsapMotion.tlsModal.set(modalId, tl);
+}
+
+function finalizarAnimacoesParaCaptura() {
+  if (!gsapMotion.ativo) return;
+
+  // Completa imediatamente tweens na esteira para evitar carrinhos ou linhas fora do lugar no PNG
+  const trackPanel = document.querySelector(".track-panel");
+  if (!trackPanel) return;
+
+  const alvos = trackPanel.querySelectorAll(".f1-car-wrapper, .car-svg, .tr-process, .stage-pill, .th-step-num, .th-unit-tag");
+  gsap.getTweensOf(alvos).forEach((t) => t.progress(1).kill());
+  gsap.set(alvos, { clearProps: "transform,opacity,zIndex" });
+
+  trackPanel.querySelectorAll(".cell-arrival-ring").forEach((el) => {
+    gsap.killTweensOf(el);
+    el.remove();
+  });
+  trackPanel.querySelectorAll(".th-step-num.is-dest-highlight").forEach((el) => {
+    el.classList.remove("is-dest-highlight");
+  });
+}
+
+/* ==========================================================================
    Utilitários
    ========================================================================== */
 
@@ -117,6 +672,25 @@ function mostrarToast(mensagem, tipo = "info") {
   toast.className = `toast ${tipo === "success" ? "is-success" : tipo === "error" ? "is-error" : ""}`;
   toast.textContent = mensagem;
   container.appendChild(toast);
+
+  if (podeAnimar()) {
+    gsap.fromTo(
+      toast,
+      { x: 24, autoAlpha: 0, scale: 0.96 },
+      { x: 0, autoAlpha: 1, scale: 1, duration: 0.30, ease: "power3.out" }
+    );
+    gsap.delayedCall(3.8, () => {
+      if (!toast.isConnected) return;
+      gsap.to(toast, {
+        x: 20,
+        autoAlpha: 0,
+        duration: 0.24,
+        ease: "power2.in",
+        onComplete: () => toast.remove(),
+      });
+    });
+    return;
+  }
 
   setTimeout(() => {
     toast.style.opacity = "0";
@@ -536,6 +1110,8 @@ function gerarSvgCarroF1(numero, corPrimaria, corSecundaria) {
 function construirGrade() {
   const tbody = document.getElementById("gridBody");
   tbody.innerHTML = "";
+  gsapMotion.elementosCarrinho.clear();
+  gsapMotion.etapasRenderizadas.clear();
 
   PROCESSOS.forEach((proc) => {
     const tr = document.createElement("tr");
@@ -544,7 +1120,7 @@ function construirGrade() {
 
     const cellsTd = COLUNAS_STEPS.map((stepNum) => {
       const extraClass = stepNum === 4 || stepNum === 17 ? "isgh-manual-cell" : "";
-      return `<td class="td-cell ${extraClass}" id="cell-${proc.num}-${stepNum}"></td>`;
+      return `<td class="td-cell ${extraClass}" id="cell-${proc.num}-${stepNum}"><div class="cell-stage-inner"></div></td>`;
     }).join("");
 
     tr.innerHTML = `
@@ -569,44 +1145,96 @@ function construirGrade() {
   });
 }
 
-function atualizarPosicoesCarrinhos() {
+function obterOuCriarElementoCarrinho(proc) {
+  let car = gsapMotion.elementosCarrinho.get(proc.num);
+  if (car) return car;
+
+  car = document.createElement("button");
+  car.type = "button";
+  car.className = "f1-car-wrapper";
+  car.id = `car-${proc.num}`;
+  car.dataset.flipId = `car-${proc.num}`;
+  car.title = `Carrinho ${proc.num} (${proc.sigla}) — Clique para retornar ou avançar`;
+  car.setAttribute("aria-label", `Retornar ou avançar carrinho ${proc.num} ${proc.sigla}`);
+  car.innerHTML = gerarSvgCarroF1(proc.num, proc.corCarro, proc.corCarroSec);
+  car.onclick = (e) => {
+    e.stopPropagation();
+    abrirControleRapido(proc.num);
+  };
+
+  vincularMicrointeracoesCarrinho(car);
+  gsapMotion.elementosCarrinho.set(proc.num, car);
+  return car;
+}
+
+function sincronizarSelecaoCarrinho() {
+  gsapMotion.elementosCarrinho.forEach((carEl, num) => {
+    carEl.classList.toggle("is-selected", carrinhoControleRapido === num);
+  });
+}
+
+function atualizarPosicoesCarrinhos({ animar = true } = {}) {
+  // 1. Leitura em lote: identifica carrinhos que mudaram de etapa e captura estado Flip
+  const movimentos = [];
+  PROCESSOS.forEach((proc) => {
+    const etapaAnterior = gsapMotion.etapasRenderizadas.get(proc.num);
+    if (etapaAnterior !== undefined && etapaAnterior !== proc.etapaAtual) {
+      movimentos.push({
+        proc,
+        de: etapaAnterior,
+        para: proc.etapaAtual,
+        delta: proc.etapaAtual - etapaAnterior,
+      });
+    }
+  });
+
+  let flipState = null;
+  if (animar && movimentos.length > 0 && podeAnimarFlip()) {
+    const carrinhosMovidos = movimentos
+      .map((m) => gsapMotion.elementosCarrinho.get(m.proc.num))
+      .filter((el) => el && el.isConnected);
+
+    if (carrinhosMovidos.length > 0) {
+      gsap.killTweensOf(carrinhosMovidos);
+      flipState = Flip.getState(carrinhosMovidos);
+    }
+  }
+
+  // 2. Escrita em lote no DOM: atualiza trilhas, move nós reutilizados dos carrinhos e badges
   PROCESSOS.forEach((proc) => {
     COLUNAS_STEPS.forEach((stepNum) => {
       const cell = document.getElementById(`cell-${proc.num}-${stepNum}`);
       if (!cell) return;
 
-      cell.innerHTML = "";
-      cell.classList.remove("trail-visited", "current-active-cell");
+      cell.classList.toggle("trail-visited", stepNum < proc.etapaAtual);
+      cell.classList.toggle("current-active-cell", stepNum === proc.etapaAtual);
 
-      if (stepNum < proc.etapaAtual) {
-        cell.classList.add("trail-visited");
-      } else if (stepNum === proc.etapaAtual) {
-        cell.classList.add("current-active-cell");
+      const inner = cell.querySelector(".cell-stage-inner");
+      if (inner && stepNum !== proc.etapaAtual) {
+        const tagAntiga = inner.querySelector(".isgh-tag");
+        if (tagAntiga) tagAntiga.remove();
       }
-
-
     });
 
     const targetCell = document.getElementById(`cell-${proc.num}-${proc.etapaAtual}`);
     if (targetCell) {
-      const car = document.createElement("button");
-      car.type = "button";
-      car.className = "f1-car-wrapper";
-      car.id = `car-${proc.num}`;
-      car.title = `Carrinho ${proc.num} (${proc.sigla}) — Clique para retornar ou avançar`;
-      car.setAttribute("aria-label", `Retornar ou avançar carrinho ${proc.num} ${proc.sigla}`);
-      car.innerHTML = gerarSvgCarroF1(proc.num, proc.corCarro, proc.corCarroSec);
-      car.onclick = (e) => {
-        e.stopPropagation();
-        abrirControleRapido(proc.num);
-      };
-      targetCell.appendChild(car);
+      const targetInner = targetCell.querySelector(".cell-stage-inner") || targetCell;
+      const car = obterOuCriarElementoCarrinho(proc);
 
+      if (car.parentElement !== targetInner) {
+        targetInner.appendChild(car);
+      }
+
+      const tagExistente = targetInner.querySelector(".isgh-tag");
       if (proc.etapaAtual === 17) {
-        const tag = document.createElement("div");
-        tag.className = "isgh-tag";
-        tag.textContent = "No ISGH";
-        targetCell.appendChild(tag);
+        if (!tagExistente) {
+          const tag = document.createElement("div");
+          tag.className = "isgh-tag";
+          tag.textContent = "No ISGH";
+          targetInner.appendChild(tag);
+        }
+      } else if (tagExistente) {
+        tagExistente.remove();
       }
     }
 
@@ -616,22 +1244,41 @@ function atualizarPosicoesCarrinhos() {
       const unidadeCurta = proc.unidadeAtual.replace("SESA/", "");
       splitBottom.innerHTML = `<span class="stage-pill ${corClass}">Etapa ${proc.etapaAtual}:<br>${escaparHtml(unidadeCurta)}</span>`;
     }
+
+    gsapMotion.etapasRenderizadas.set(proc.num, proc.etapaAtual);
   });
+
+  sincronizarSelecaoCarrinho();
+
+  // 3. Executa a transição fluida via Flip + timeline esportiva após as escritas
+  if (animar && movimentos.length > 0) {
+    animarMovimentacoesCarrinhos(movimentos, flipState);
+  }
+
+  return movimentos;
 }
 
-function construirCardsSituacao() {
+function construirCardsSituacao(movidosSet = null) {
   const container = document.getElementById("statusCardsContainer");
   container.innerHTML = "";
 
   PROCESSOS.forEach((proc) => {
     const isIsgh = proc.etapaAtual === 4 || proc.etapaAtual === 17;
+    const foiMovido = Boolean(movidosSet && movidosSet.has(proc.num));
     let cardClass = "status-card";
     if (proc.statusNivel === "critical") cardClass += " critical";
     else if (proc.statusNivel === "warning") cardClass += " warning";
     if (isIsgh) cardClass += " isgh-active";
+    if (foiMovido) cardClass += " is-just-moved";
 
     const timeClass = `status-card-time ${proc.statusNivel === "critical" ? "critical" : proc.statusNivel === "warning" ? "warning" : ""}`;
     const nomeEtapa = ETAPAS_INFO[proc.etapaAtual]?.nome || `Etapa ${proc.etapaAtual}`;
+    const progresso = Math.max(
+      0.05,
+      gsapMotion.normalizarEtapa
+        ? gsapMotion.normalizarEtapa(proc.etapaAtual)
+        : proc.etapaAtual / COLUNAS_STEPS.length
+    );
 
     const notaHtml = proc.ultimaNota
       ? `
@@ -662,6 +1309,7 @@ function construirCardsSituacao() {
 
     const card = document.createElement("article");
     card.className = cardClass;
+    card.dataset.procNum = String(proc.num);
     card.innerHTML = `
       <div class="status-card-num" style="background-color: ${proc.corBox};">${proc.num}</div>
       <div class="status-card-info">
@@ -675,6 +1323,9 @@ function construirCardsSituacao() {
         <div class="status-card-resp">
           ${escaparHtml(textoSetorAnalise)}
         </div>
+        <div class="status-card-progress" aria-hidden="true">
+          <div class="status-card-progress-fill" style="background-color: ${proc.corBox}; transform: scaleX(${progresso.toFixed(3)});"></div>
+        </div>
         ${notaHtml}
         <div class="status-card-actions">
           <button type="button" class="btn btn-secondary btn-sm" onclick="abrirModalMovimentoGenerico(${proc.num})">
@@ -686,12 +1337,30 @@ function construirCardsSituacao() {
     `;
 
     container.appendChild(card);
+
+    if (foiMovido && podeAnimar()) {
+      const fill = card.querySelector(".status-card-progress-fill");
+      gsap.fromTo(
+        card,
+        { scale: 0.985 },
+        { scale: 1, duration: 0.34, ease: "power2.out", clearProps: "transform" }
+      );
+      if (fill) {
+        gsap.fromTo(
+          fill,
+          { scaleX: Math.max(0.05, progresso - 0.08) },
+          { scaleX: progresso, duration: 0.45, ease: "power2.out" }
+        );
+      }
+      gsap.delayedCall(1.1, () => card.classList.remove("is-just-moved"));
+    }
   });
 }
 
-function renderizarTudo() {
-  atualizarPosicoesCarrinhos();
-  construirCardsSituacao();
+function renderizarTudo({ animarCarrinhos = true } = {}) {
+  const movimentos = atualizarPosicoesCarrinhos({ animar: animarCarrinhos });
+  const movidosSet = movimentos.length > 0 ? new Set(movimentos.map((m) => m.proc.num)) : null;
+  construirCardsSituacao(movidosSet);
   atualizarControleRapido();
 }
 
@@ -700,11 +1369,57 @@ function renderizarTudo() {
    ========================================================================== */
 
 function abrirControleRapido(procNum) {
+  const bar = document.getElementById("carQuickBar");
+  const jaEstavaAberto = Boolean(bar && bar.classList.contains("open"));
+  const trocouCarrinho = carrinhoControleRapido !== procNum;
+
   carrinhoControleRapido = procNum;
   atualizarControleRapido();
-  const bar = document.getElementById("carQuickBar");
+  sincronizarSelecaoCarrinho();
+
+  if (!bar) return;
   bar.classList.add("open");
   bar.setAttribute("aria-hidden", "false");
+
+  if (!podeAnimar()) {
+    if (gsapMotion.ativo) gsap.set(bar, { autoAlpha: 1, y: 0, scale: 1 });
+    return;
+  }
+
+  if (gsapMotion.tlQuickBar) gsapMotion.tlQuickBar.kill();
+
+  if (!jaEstavaAberto) {
+    const botoes = bar.querySelectorAll(".car-quick-actions .btn");
+    gsap.killTweensOf([bar, ...botoes]);
+    const tl = gsap.timeline();
+    tl.fromTo(
+      bar,
+      { y: 24, scale: 0.94, autoAlpha: 0 },
+      { y: 0, scale: 1, autoAlpha: 1, duration: 0.34, ease: "back.out(1.35)" },
+      0
+    ).fromTo(
+      botoes,
+      { y: 8, opacity: 0 },
+      {
+        y: 0,
+        opacity: 1,
+        duration: 0.24,
+        stagger: 0.04,
+        ease: "power2.out",
+        clearProps: "transform,opacity",
+      },
+      0.08
+    );
+    gsapMotion.tlQuickBar = tl;
+  } else if (trocouCarrinho) {
+    const badge = document.getElementById("quickCarNum");
+    const stage = document.getElementById("quickCarStage");
+    gsap.fromTo(
+      [badge, stage],
+      { scale: 0.9, opacity: 0.6 },
+      { scale: 1, opacity: 1, duration: 0.24, ease: "back.out(1.8)", clearProps: "transform,opacity" }
+    );
+  }
 }
 
 function atualizarControleRapido() {
@@ -713,12 +1428,24 @@ function atualizarControleRapido() {
   if (!proc) return;
 
   const numEl = document.getElementById("quickCarNum");
+  const stageEl = document.getElementById("quickCarStage");
+  const etapaAnteriorTexto = stageEl.textContent;
+
   numEl.textContent = proc.num;
   numEl.style.backgroundColor = proc.corBox;
 
   document.getElementById("quickCarTitle").textContent = proc.titulo;
   const nomeEtapa = ETAPAS_INFO[proc.etapaAtual]?.nome || `Etapa ${proc.etapaAtual}`;
-  document.getElementById("quickCarStage").textContent = `Atual: ${nomeEtapa}`;
+  const novoTextoEtapa = `Atual: ${nomeEtapa}`;
+  stageEl.textContent = novoTextoEtapa;
+
+  if (podeAnimar() && etapaAnteriorTexto && etapaAnteriorTexto !== novoTextoEtapa) {
+    gsap.fromTo(
+      stageEl,
+      { x: -6, opacity: 0.45 },
+      { x: 0, opacity: 1, duration: 0.24, ease: "power2.out", clearProps: "transform,opacity" }
+    );
+  }
 
   const idx = COLUNAS_STEPS.indexOf(proc.etapaAtual);
   const btnRet = document.getElementById("btnQuickRetornar");
@@ -745,11 +1472,31 @@ function atualizarControleRapido() {
 
 function fecharControleRapido() {
   carrinhoControleRapido = null;
+  sincronizarSelecaoCarrinho();
+
   const bar = document.getElementById("carQuickBar");
-  if (bar) {
+  if (!bar) return;
+
+  bar.setAttribute("aria-hidden", "true");
+
+  if (!podeAnimar() || !bar.classList.contains("open")) {
     bar.classList.remove("open");
-    bar.setAttribute("aria-hidden", "true");
+    if (gsapMotion.ativo) gsap.set(bar, { autoAlpha: 0 });
+    return;
   }
+
+  if (gsapMotion.tlQuickBar) gsapMotion.tlQuickBar.kill();
+  gsap.killTweensOf(bar);
+  gsapMotion.tlQuickBar = gsap.to(bar, {
+    y: 16,
+    scale: 0.96,
+    autoAlpha: 0,
+    duration: 0.20,
+    ease: "power2.in",
+    onComplete: () => {
+      bar.classList.remove("open");
+    },
+  });
 }
 
 async function moverPassoRapido(direcao) {
@@ -784,6 +1531,11 @@ function fecharTodosCustomSelects(excetoId = null) {
   document.querySelectorAll(".cselect.is-open").forEach((el) => {
     if (excetoId && el.id === excetoId) return;
     el.classList.remove("is-open");
+    const menu = el.querySelector(".cselect-menu");
+    if (menu && gsapMotion.ativo) {
+      gsap.killTweensOf(menu);
+      gsap.set(menu, { clearProps: "transform,opacity,visibility" });
+    }
     const trigger = el.querySelector(".cselect-trigger");
     if (trigger) trigger.setAttribute("aria-expanded", "false");
   });
@@ -800,11 +1552,23 @@ function toggleCustomSelect(id) {
   const trigger = root.querySelector(".cselect-trigger");
   if (trigger) trigger.setAttribute("aria-expanded", String(vaiAbrir));
 
+  const menu = root.querySelector(".cselect-menu");
   if (vaiAbrir) {
+    if (menu && podeAnimar()) {
+      gsap.killTweensOf(menu);
+      gsap.fromTo(
+        menu,
+        { y: -8, scale: 0.97, autoAlpha: 0 },
+        { y: 0, scale: 1, autoAlpha: 1, duration: 0.22, ease: "power2.out" }
+      );
+    }
     const selecionado = root.querySelector(".cselect-option.is-selected");
     if (selecionado) {
       selecionado.scrollIntoView({ block: "nearest" });
     }
+  } else if (menu && gsapMotion.ativo) {
+    gsap.killTweensOf(menu);
+    gsap.set(menu, { clearProps: "transform,opacity,visibility" });
   }
 }
 
@@ -1005,7 +1769,7 @@ function abrirModalMovimento(procNum, etapaDestino, tipo) {
     inputProt.value = `Registro em ${hoje}`;
   }
 
-  document.getElementById("movimentoModal").classList.add("open");
+  animarAbrirModal("movimentoModal");
 }
 
 function abrirModalMovimentoGenerico(procNum = null) {
@@ -1025,12 +1789,12 @@ function abrirModalMovimentoGenerico(procNum = null) {
   document.getElementById("inputJustificativa").value = "";
   document.getElementById("inputProtocolo").value = "";
 
-  document.getElementById("movimentoModal").classList.add("open");
+  animarAbrirModal("movimentoModal");
 }
 
 function fecharModalMovimento() {
   fecharTodosCustomSelects();
-  document.getElementById("movimentoModal").classList.remove("open");
+  animarFecharModal("movimentoModal");
 }
 
 async function confirmarMovimentacao() {
@@ -1063,7 +1827,7 @@ async function confirmarMovimentacao() {
 async function abrirHistoricoModal() {
   const tbody = document.getElementById("historyTableBody");
   tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; padding: 20px;'>Carregando histórico...</td></tr>";
-  document.getElementById("historicoModal").classList.add("open");
+  animarAbrirModal("historicoModal");
 
   let lista = [];
   if (servidorAtivo) {
@@ -1110,10 +1874,25 @@ async function abrirHistoricoModal() {
       `;
     })
     .join("");
+
+  if (podeAnimar()) {
+    // Limita o stagger às primeiras 20 linhas visíveis para manter 60fps em históricos longos
+    const linhasVisiveis = gsap.utils.toArray("tr", tbody).slice(0, 20);
+    if (linhasVisiveis.length > 0) {
+      gsap.from(linhasVisiveis, {
+        x: -10,
+        opacity: 0,
+        duration: 0.28,
+        stagger: 0.025,
+        ease: "power2.out",
+        clearProps: "transform,opacity",
+      });
+    }
+  }
 }
 
 function fecharHistoricoModal() {
-  document.getElementById("historicoModal").classList.remove("open");
+  animarFecharModal("historicoModal");
 }
 
 /* ==========================================================================
@@ -1125,6 +1904,15 @@ const ETAPAS_MANUAIS_ISGH = new Set([4, 17]);
 
 function extrairChaveSetorSuite(statusTexto) {
   const t = String(statusTexto || "").toLowerCase();
+  // Casa Civil: no SUITE aparece como "CC" (ex.: "CC", "CC/COJUR", "CC/GAB"), "Casa Civil" ou "CASACIV".
+  // Verificada primeiro para evitar que setores internos da Casa Civil caiam em setores da SESA.
+  if (
+    t.includes("casa civil") ||
+    t.includes("casaciv") ||
+    /(^|[\/\s\-()])cc([\/\s\-()]|$)/.test(t)
+  ) {
+    return "CASA_CIVIL";
+  }
   // Superintendência Regional (ex.: SESA/SEADE/SRFOR): o último segmento do caminho
   // define o setor real. Sem isso, o "SEADE" do caminho fazia o carrinho voltar à coluna 2.
   // Regionais: SRFOR, SRNOR, SRCEN, SRLES, SRSUL
@@ -1135,7 +1923,6 @@ function extrairChaveSetorSuite(statusTexto) {
   if (t.includes("celac") || t.includes("cojur") || t.includes("spjur") || t.includes("proger") || t.includes("jurid")) return "SPJUR";
   if (t.includes("seafi")) return "SEAFI";
   if (t.includes("sepgi")) return "SEPGI";
-  if (t.includes("casa civil") || t.includes("casaciv")) return "CASA_CIVIL";
   if (t.includes("seade")) return "SEADE";
   if (t.includes("superintend") || t.includes("gabsec")) return "SUPERINTENDENCIA";
   return null;
@@ -1163,6 +1950,15 @@ function resolverEtapaSuite(history, etapaAtual) {
 
   const atualSuite = setores[0];
   const anteriorSuite = setores.length > 1 ? setores[1] : null;
+
+  // -------------------------------------------------------------
+  // REGRA EXPLÍCITA: Casa Civil (CC) -> Etapa 21
+  // -------------------------------------------------------------
+  // Independente do carrinho e do setor anterior (após sair da SEAFI ou de
+  // qualquer outro setor), ao constar "CC" / Casa Civil no SUITE -> Etapa 21.
+  if (atualSuite === "CASA_CIVIL") {
+    return { etapa: 21, unidade: obterUnidadePorEtapa(21), preservadoIsgh: false };
+  }
 
   // -------------------------------------------------------------
   // REGRA ESPECIAL: Retenção manual do ISGH (Etapa 4 e Etapa 17)
@@ -1578,6 +2374,7 @@ async function baixarImagemPainel() {
   const scrollTopAnterior = trackScroll ? trackScroll.scrollTop : 0;
 
   try {
+    finalizarAnimacoesParaCaptura();
     if (trackScroll) {
       trackScroll.scrollLeft = 0;
       trackScroll.scrollTop = 0;
@@ -1656,13 +2453,17 @@ document.addEventListener("click", (event) => {
   if (!overlay) return;
   overlay.addEventListener("click", (event) => {
     if (event.target === overlay) {
-      overlay.classList.remove("open");
+      if (id === "movimentoModal") fecharModalMovimento();
+      else if (id === "historicoModal") fecharHistoricoModal();
     }
   });
 });
 
 document.addEventListener("DOMContentLoaded", () => {
+  inicializarMotorAnimacao();
   construirGrade();
-  renderizarTudo();
+  renderizarTudo({ animarCarrinhos: false });
+  executarIntroTimeline();
+  registrarMicrointeracoes();
   verificarSistema();
 });

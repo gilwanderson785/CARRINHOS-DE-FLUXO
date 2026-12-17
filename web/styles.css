@@ -52,22 +52,35 @@ textarea {
   background: var(--color-surface-glass);
   backdrop-filter: var(--blur-lg);
   -webkit-backdrop-filter: var(--blur-lg);
-  border: 1px solid var(--color-border-glass);
+  border: 1px solid var(--color-border-highlight);
   border-radius: var(--radius-lg);
 }
 
 /* === CABEÇALHO PRINCIPAL === */
 .top-header {
+  position: relative;
+  overflow: hidden;
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 16px;
-  padding: 20px 24px;
-  background: var(--gradient-dark-section);
+  padding: 22px 26px;
+  background:
+    radial-gradient(640px 220px at 88% -20%, rgba(255, 255, 35, 0.11), transparent 70%),
+    var(--gradient-dark-section);
   color: var(--color-text-inverse);
   border: 1px solid var(--color-border-glass-dark);
   border-radius: var(--radius-lg);
+}
+
+.top-header::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22) 25%, rgba(255, 255, 35, 0.45) 50%, rgba(255, 255, 255, 0.18) 75%, transparent);
+  pointer-events: none;
 }
 
 .brand-block {
@@ -109,6 +122,7 @@ textarea {
 }
 
 .status-dot {
+  position: relative;
   width: 9px;
   height: 9px;
   border-radius: 50%;
@@ -116,6 +130,22 @@ textarea {
   border: 1.5px solid #000000;
   display: inline-block;
   flex-shrink: 0;
+}
+
+.status-dot:not(.is-offline)::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-status-active);
+  opacity: 0;
+  animation: status-pulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes status-pulse {
+  0%   { transform: scale(0.75); opacity: 0.7; }
+  75%  { transform: scale(1.65); opacity: 0; }
+  100% { transform: scale(1.65); opacity: 0; }
 }
 
 .status-dot.is-offline {
@@ -162,11 +192,17 @@ textarea {
   border: 1px solid transparent;
   transition: background-color var(--dur-base) var(--ease-ui),
               color var(--dur-base) var(--ease-ui),
+              border-color var(--dur-base) var(--ease-ui);
+}
+
+html:not(.has-gsap) .btn {
+  transition: background-color var(--dur-base) var(--ease-ui),
+              color var(--dur-base) var(--ease-ui),
               border-color var(--dur-base) var(--ease-ui),
               transform var(--dur-fast) var(--ease-ui);
 }
 
-.btn:active {
+html:not(.has-gsap) .btn:active {
   transform: scale(0.98);
 }
 
@@ -233,6 +269,15 @@ textarea {
   overflow: visible !important;
 }
 
+.track-panel.is-capturing .cell-arrival-ring {
+  display: none !important;
+}
+
+.track-panel.is-capturing .f1-car-wrapper.is-selected {
+  outline: none !important;
+  background: transparent !important;
+}
+
 .grid-container {
   width: 100%;
   min-width: 1120px;
@@ -296,6 +341,12 @@ textarea {
   padding: 0 2px;
   border-right: 1px solid rgba(255, 255, 255, 0.12);
   border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  transition: background-color var(--dur-base) var(--ease-ui), color var(--dur-base) var(--ease-ui);
+}
+
+.th-step-num.is-dest-highlight {
+  background: var(--color-accent);
+  color: var(--color-text-primary);
 }
 
 .th-step-num:last-child {
@@ -348,12 +399,22 @@ textarea {
   height: 70px;
 }
 
+.tr-process:hover .td-process-label,
+.tr-process:hover .flow-split-bottom {
+  background: var(--color-track-row-hover);
+}
+
+.tr-process:hover .td-cell:not(.trail-visited):not(.current-active-cell) {
+  background: var(--color-track-row-hover);
+}
+
 .td-process-label {
   padding: 7px 8px;
   border-bottom: 1px solid var(--color-border-subtle);
   border-right: 1px solid var(--color-border-subtle);
   background: var(--color-surface-cream);
   vertical-align: middle;
+  transition: background-color var(--dur-fast) var(--ease-ui);
 }
 
 .process-label-content {
@@ -467,6 +528,16 @@ textarea {
   padding: 0;
   background: var(--color-surface-cream);
   height: 70px;
+  transition: background-color var(--dur-base) var(--ease-ui);
+}
+
+.cell-stage-inner {
+  position: relative;
+  width: 100%;
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .td-cell.isgh-manual-cell {
@@ -483,15 +554,27 @@ textarea {
   top: 50%;
   left: 0;
   right: 0;
-  height: 3px;
+  height: 3.5px;
+  margin-top: -1.75px;
   background: var(--color-status-active);
   z-index: var(--z-base);
 }
 
 .td-cell.current-active-cell {
-  background: rgba(255, 255, 35, 0.35) !important;
+  background: rgba(255, 255, 35, 0.36) !important;
   outline: 2px solid var(--color-text-primary);
   outline-offset: -2px;
+}
+
+.cell-arrival-ring {
+  position: absolute;
+  inset: 3px;
+  border-radius: 6px;
+  border: 2px solid var(--color-text-primary);
+  background: var(--color-accent-soft);
+  pointer-events: none;
+  z-index: 4;
+  will-change: transform, opacity;
 }
 
 /* Botões contextuais dentro da célula */
@@ -541,10 +624,10 @@ textarea {
 
 /* Carrinho F1 */
 .f1-car-wrapper {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: min(92%, 62px);
   height: auto;
   aspect-ratio: 2 / 1;
@@ -552,23 +635,36 @@ textarea {
   cursor: pointer;
   background: transparent;
   border: none;
-  padding: 0;
-  transition: transform var(--dur-fast) var(--ease-ui);
+  padding: 2px;
+  border-radius: 8px;
+  will-change: transform;
 }
 
-.f1-car-wrapper.has-bottom-action {
-  top: 43%;
+.f1-car-wrapper.is-selected {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: 2px;
+  background: rgba(255, 255, 35, 0.30);
+  z-index: 22;
 }
 
 .f1-car-wrapper:hover {
-  transform: translate(-50%, -54%) scale(1.14);
   z-index: 25;
+}
+
+html:not(.has-gsap) .f1-car-wrapper {
+  transition: transform var(--dur-fast) var(--ease-ui);
+}
+
+html:not(.has-gsap) .f1-car-wrapper:hover {
+  transform: translateY(-3px) scale(1.14);
 }
 
 .car-svg {
   width: 100%;
   height: 100%;
   display: block;
+  transform-origin: 50% 60%;
+  will-change: transform;
 }
 
 .isgh-tag {
@@ -623,21 +719,27 @@ textarea {
 }
 
 .status-card {
+  position: relative;
   background: var(--color-surface-glass);
   backdrop-filter: var(--blur-sm);
   -webkit-backdrop-filter: var(--blur-sm);
-  border: 1px solid var(--color-border-glass);
+  border: 1px solid var(--color-border-highlight);
   border-left: 4px solid var(--color-text-primary);
   border-radius: var(--radius-lg);
   padding: 16px 18px;
   display: flex;
   align-items: flex-start;
   gap: 14px;
-  transition: background-color var(--dur-base) var(--ease-ui);
+  transition: background-color var(--dur-base) var(--ease-ui), border-color var(--dur-base) var(--ease-ui);
 }
 
 .status-card:hover {
   background: var(--color-surface-warm);
+  border-color: rgba(0, 0, 0, 0.16);
+}
+
+.status-card.is-just-moved {
+  background: var(--color-surface-hover-soft);
 }
 
 .status-card.critical { border-left-color: var(--color-status-critical); }
@@ -645,6 +747,23 @@ textarea {
 .status-card.isgh-active {
   border-left-color: #000000;
   background: var(--color-surface-sand-deep);
+}
+
+.status-card-progress {
+  margin-top: 8px;
+  height: 4px;
+  width: 100%;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.09);
+  overflow: hidden;
+}
+
+.status-card-progress-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: var(--radius-pill);
+  transform-origin: left center;
+  will-change: transform;
 }
 
 .status-card-num {
@@ -772,12 +891,14 @@ textarea {
   padding: 20px;
   z-index: var(--z-modal);
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity var(--dur-fast) var(--ease-ui);
+  transition: opacity var(--dur-fast) var(--ease-ui), visibility var(--dur-fast) var(--ease-ui);
 }
 
 .modal-overlay.open {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
 }
 
@@ -796,10 +917,20 @@ textarea {
   gap: 18px;
   transform: scale(0.92);
   transition: transform var(--dur-slow) var(--ease-popup);
+  will-change: transform, opacity;
 }
 
 .modal-overlay.open .modal-card {
   transform: scale(1);
+}
+
+html.has-gsap .modal-overlay {
+  transition: none;
+}
+
+html.has-gsap .modal-card {
+  transition: none;
+  transform: none;
 }
 
 .modal-card.is-wide {
@@ -1027,6 +1158,10 @@ textarea {
   transform: translateY(0) scale(1);
 }
 
+html.has-gsap .cselect-menu {
+  transition: none;
+}
+
 .cselect-menu::-webkit-scrollbar {
   width: 6px;
 }
@@ -1239,9 +1374,12 @@ textarea {
 /* === CONTROLE RÁPIDO DO CARRINHO (RETORNAR / AVANÇAR) === */
 .car-quick-bar {
   position: fixed;
-  left: 50%;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
   bottom: 24px;
-  transform: translate(-50%, 16px);
+  width: fit-content;
+  transform: translateY(16px);
   z-index: var(--z-modal);
   background: var(--gradient-popup-card);
   backdrop-filter: var(--blur-md);
@@ -1256,14 +1394,22 @@ textarea {
   min-width: 340px;
   max-width: calc(100vw - 32px);
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity var(--dur-fast) var(--ease-ui), transform var(--dur-base) var(--ease-popup);
+  transition: opacity var(--dur-fast) var(--ease-ui), transform var(--dur-base) var(--ease-popup), visibility var(--dur-fast) var(--ease-ui);
+  will-change: transform, opacity;
 }
 
 .car-quick-bar.open {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
-  transform: translate(-50%, 0);
+  transform: translateY(0);
+}
+
+html.has-gsap .car-quick-bar {
+  transition: none;
+  transform: none;
 }
 
 .car-quick-header {
@@ -1348,6 +1494,11 @@ textarea {
   font-size: 0.84rem;
   font-weight: 500;
   animation: toast-in 0.25s var(--ease-popup);
+  will-change: transform, opacity;
+}
+
+html.has-gsap .toast {
+  animation: none;
 }
 
 .toast.is-success {

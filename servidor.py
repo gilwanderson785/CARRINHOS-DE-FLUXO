@@ -247,6 +247,10 @@ def mover_processo(numero, nova_etapa, justificativa, protocolo="", tipo_movimen
 
 def extrair_chave_setor_suite(status_texto):
     t = str(status_texto or "").lower()
+    # Casa Civil: no SUITE aparece como "CC" (ex.: "CC", "CC/COJUR", "CC/GAB"), "Casa Civil" ou "CASACIV".
+    # Verificada primeiro para evitar que setores internos da Casa Civil caiam em setores da SESA.
+    if "casa civil" in t or "casaciv" in t or re.search(r"(^|[/\s\-()])cc([/\s\-()]|$)", t):
+        return "CASA_CIVIL"
     # Superintendência Regional (ex.: SESA/SEADE/SRFOR): último segmento define o setor real
     # Regionais: SRFOR, SRNOR, SRCEN, SRLES, SRSUL
     if re.search(r"(^|[/\s])(srfor|srnor|srcen|srles|srsul)(\s|/|$)", t) or re.search(r"/\s*superintend[^/]*\s*$", t):
@@ -263,8 +267,6 @@ def extrair_chave_setor_suite(status_texto):
         return "SEAFI"
     if "sepgi" in t:
         return "SEPGI"
-    if "casa civil" in t or "casaciv" in t:
-        return "CASA_CIVIL"
     if "seade" in t:
         return "SEADE"
     if "superintend" in t or "gabsec" in t:
@@ -296,6 +298,11 @@ def resolver_etapa_suite(history, etapa_atual=3):
 
     atual_suite = setores[0]
     anterior_suite = setores[1] if len(setores) > 1 else None
+
+    # Regra explícita Casa Civil (CC): independente do carrinho e do setor anterior
+    # (após sair da SEAFI ou de qualquer outro setor), ao ir para CC / Casa Civil -> Etapa 21.
+    if atual_suite == "CASA_CIVIL":
+        return 21, ETAPAS[21], False
 
     # Regra especial ISGH: etapa 4 e 17
     if atual == 4:
