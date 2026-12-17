@@ -349,6 +349,10 @@ html:not(.has-gsap) .btn:active {
   color: var(--color-text-primary);
 }
 
+html.has-gsap .th-step-num {
+  transition: none;
+}
+
 .th-step-num:last-child {
   border-right: none;
   border-top-right-radius: calc(var(--radius-md) - 1px);

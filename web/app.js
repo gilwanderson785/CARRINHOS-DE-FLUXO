@@ -91,6 +91,8 @@ const gsapMotion = {
   ativo: false,
   flipAtivo: false,
   introExecutada: false,
+  varreduraAtiva: false,
+  tlVarredura: null,
   mediaReduced: null,
   etapasRenderizadas: new Map(),
   elementosCarrinho: new Map(),
@@ -202,7 +204,10 @@ function executarIntroTimeline() {
       opacity: 0,
       duration: 0.42,
       clearProps: "transform,opacity",
-    }, "track");
+    }, "track")
+    .call(() => {
+      animarVarreduraEtapas();
+    }, null, "track+=0.18");
 
   tl.addLabel("cards", "track+=0.14")
     .from(".section-header", {
@@ -226,7 +231,82 @@ function executarIntroTimeline() {
     }, "cards+=0.18");
 }
 
+function animarVarreduraEtapas() {
+  if (!podeAnimar()) return;
+  const stepNums = gsap.utils.toArray(".th-step-num");
+  if (!stepNums.length) return;
+
+  if (gsapMotion.tlVarredura) {
+    gsapMotion.tlVarredura.kill();
+  }
+  gsap.killTweensOf(stepNums);
+  stepNums.forEach((th) => th.classList.remove("is-dest-highlight"));
+  gsap.set(stepNums, { clearProps: "backgroundColor,color,transform" });
+
+  gsapMotion.varreduraAtiva = true;
+
+  const tl = gsap.timeline({
+    onComplete: () => {
+      gsapMotion.varreduraAtiva = false;
+      gsapMotion.tlVarredura = null;
+      gsap.set(stepNums, { clearProps: "backgroundColor,color,transform" });
+    },
+    onInterrupt: () => {
+      gsapMotion.varreduraAtiva = false;
+      gsap.set(stepNums, { clearProps: "backgroundColor,color,transform" });
+    },
+  });
+
+  const baseVars = {
+    backgroundColor: "#1a1a1a",
+    color: "#ffffff",
+    scale: 1,
+  };
+
+  // Ida: 1 -> 21 piscando em sequência (preto -> amarelo -> preto)
+  tl.fromTo(
+    stepNums,
+    baseVars,
+    {
+      backgroundColor: "#ffff23",
+      color: "#000000",
+      scale: 1.06,
+      duration: 0.09,
+      ease: "power2.out",
+      stagger: {
+        each: 0.028,
+        from: "start",
+        repeat: 1,
+        yoyo: true,
+      },
+    }
+  )
+  // Volta: 20 -> 1 retornando imediatamente após o 21 sem sobrepor o estado do 21/20
+  .fromTo(
+    stepNums.slice(0, -1).reverse(),
+    baseVars,
+    {
+      backgroundColor: "#ffff23",
+      color: "#000000",
+      scale: 1.06,
+      duration: 0.09,
+      ease: "power2.out",
+      immediateRender: false,
+      stagger: {
+        each: 0.028,
+        from: "start",
+        repeat: 1,
+        yoyo: true,
+      },
+    },
+    "-=0.04"
+  );
+
+  gsapMotion.tlVarredura = tl;
+}
+
 function destacarColunaDestino(stepNum) {
+  if (gsapMotion.varreduraAtiva) return;
   const th = document.querySelector(`.th-step-num[data-col="${stepNum}"]`);
   if (!th) return;
 
@@ -547,9 +627,14 @@ function finalizarAnimacoesParaCaptura() {
   const trackPanel = document.querySelector(".track-panel");
   if (!trackPanel) return;
 
+  if (gsapMotion.tlVarredura) {
+    gsapMotion.tlVarredura.progress(1).kill();
+    gsapMotion.varreduraAtiva = false;
+  }
+
   const alvos = trackPanel.querySelectorAll(".f1-car-wrapper, .car-svg, .tr-process, .stage-pill, .th-step-num, .th-unit-tag");
   gsap.getTweensOf(alvos).forEach((t) => t.progress(1).kill());
-  gsap.set(alvos, { clearProps: "transform,opacity,zIndex" });
+  gsap.set(alvos, { clearProps: "transform,opacity,zIndex,backgroundColor,color" });
 
   trackPanel.querySelectorAll(".cell-arrival-ring").forEach((el) => {
     gsap.killTweensOf(el);
