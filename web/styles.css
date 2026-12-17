@@ -629,15 +629,17 @@ html:not(.has-gsap) .btn:active {
   align-items: center;
   justify-content: center;
   width: min(92%, 62px);
+  min-width: 34px;
+  min-height: 17px;
   height: auto;
   aspect-ratio: 2 / 1;
+  flex-shrink: 0;
   z-index: var(--z-car);
   cursor: pointer;
   background: transparent;
   border: none;
   padding: 2px;
   border-radius: 8px;
-  will-change: transform;
 }
 
 .f1-car-wrapper.is-selected {

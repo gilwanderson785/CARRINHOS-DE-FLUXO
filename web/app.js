@@ -110,10 +110,6 @@ function podeAnimar() {
   return gsapMotion.ativo && !prefereMovimentoReduzido();
 }
 
-function podeAnimarFlip() {
-  return gsapMotion.ativo && gsapMotion.flipAtivo && !prefereMovimentoReduzido();
-}
-
 function inicializarMotorAnimacao() {
   if (typeof window.matchMedia === "function") {
     gsapMotion.mediaReduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -126,11 +122,6 @@ function inicializarMotorAnimacao() {
   gsapMotion.ativo = true;
   document.documentElement.classList.add("has-gsap");
 
-  if (typeof window.Flip !== "undefined") {
-    gsap.registerPlugin(Flip);
-    gsapMotion.flipAtivo = true;
-  }
-
   gsap.defaults({
     duration: 0.45,
     ease: "power2.out",
@@ -140,7 +131,7 @@ function inicializarMotorAnimacao() {
   gsapMotion.calcDuracaoMovimento = gsap.utils.pipe(
     (delta) => Math.abs(delta),
     gsap.utils.clamp(1, 20),
-    gsap.utils.mapRange(1, 20, 0.42, 0.84)
+    gsap.utils.mapRange(1, 20, 0.34, 0.56)
   );
   gsapMotion.clampInclinacao = gsap.utils.clamp(-4.2, 4.2);
   gsapMotion.normalizarEtapa = gsap.utils.normalize(1, COLUNAS_STEPS.length);
@@ -168,10 +159,6 @@ function executarIntroTimeline() {
   const headerPills = gsap.utils.toArray(".brand-pills .pill-label");
   const headerTexts = gsap.utils.toArray(".page-title, .page-subtitle");
   const headerBtns = gsap.utils.toArray(".header-actions .btn");
-  const stepNums = gsap.utils.toArray(".th-step-num");
-  const unitTags = gsap.utils.toArray(".th-unit-tag");
-  const rows = gsap.utils.toArray("#gridBody .tr-process");
-  const cars = gsap.utils.toArray("#gridBody .f1-car-wrapper");
   const cards = gsap.utils.toArray("#statusCardsContainer .status-card");
 
   const tl = gsap.timeline({
@@ -180,95 +167,63 @@ function executarIntroTimeline() {
 
   tl.addLabel("header", 0)
     .from(".top-header", {
-      y: -14,
+      y: -12,
       opacity: 0,
-      duration: 0.46,
+      duration: 0.40,
       clearProps: "transform,opacity",
     }, "header")
     .from(headerPills, {
-      y: -8,
+      y: -6,
       opacity: 0,
-      duration: 0.34,
+      duration: 0.30,
+      stagger: 0.05,
+      clearProps: "transform,opacity",
+    }, "header+=0.06")
+    .from(headerTexts, {
+      y: 10,
+      opacity: 0,
+      duration: 0.36,
       stagger: 0.06,
       clearProps: "transform,opacity",
     }, "header+=0.08")
-    .from(headerTexts, {
-      y: 12,
+    .from(headerBtns, {
+      y: -6,
+      scale: 0.96,
+      opacity: 0,
+      duration: 0.32,
+      stagger: 0.04,
+      clearProps: "transform,opacity",
+    }, "header+=0.10");
+
+  // Anima o painel da esteira como um bloco único (nunca oculta linhas nem carrinhos individualmente)
+  tl.addLabel("track", "header+=0.14")
+    .from(".track-panel", {
+      y: 14,
       opacity: 0,
       duration: 0.42,
-      stagger: 0.07,
       clearProps: "transform,opacity",
-    }, "header+=0.10")
-    .from(headerBtns, {
-      y: -8,
-      scale: 0.95,
-      opacity: 0,
-      duration: 0.36,
-      stagger: 0.05,
-      clearProps: "transform,opacity",
-    }, "header+=0.14");
+    }, "track");
 
-  tl.addLabel("track", "header+=0.20")
-    .from(".track-panel", {
-      y: 16,
-      opacity: 0,
-      duration: 0.46,
-      clearProps: "transform,opacity",
-    }, "track")
-    .from(stepNums, {
-      y: -6,
-      opacity: 0,
-      duration: 0.28,
-      stagger: { amount: 0.26, from: "start" },
-      clearProps: "transform,opacity",
-    }, "track+=0.06")
-    .from(unitTags, {
-      opacity: 0,
-      duration: 0.26,
-      stagger: { amount: 0.24, from: "start" },
-      clearProps: "opacity",
-    }, "track+=0.09")
-    .from(rows, {
-      x: -10,
-      opacity: 0,
-      duration: 0.34,
-      stagger: { amount: 0.28, from: "start" },
-      clearProps: "transform,opacity",
-    }, "track+=0.10");
-
-  if (cars.length > 0) {
-    tl.addLabel("cars", "track+=0.26")
-      .from(cars, {
-        x: -22,
-        scale: 0.84,
-        opacity: 0,
-        duration: 0.46,
-        ease: "back.out(1.45)",
-        stagger: { amount: 0.32, from: "start" },
-        clearProps: "transform,opacity",
-      }, "cars");
-  }
-
-  tl.addLabel("cards", "track+=0.34")
+  tl.addLabel("cards", "track+=0.14")
     .from(".section-header", {
-      y: 12,
-      opacity: 0,
-      duration: 0.38,
-      clearProps: "transform,opacity",
-    }, "cards")
-    .from(cards, {
-      y: 16,
-      opacity: 0,
-      duration: 0.40,
-      stagger: { amount: 0.32, from: "start" },
-      clearProps: "transform,opacity",
-    }, "cards+=0.06")
-    .from(".legend-row", {
       y: 10,
       opacity: 0,
       duration: 0.34,
       clearProps: "transform,opacity",
-    }, "cards+=0.24");
+    }, "cards")
+    .from(cards, {
+      y: 14,
+      opacity: 0,
+      duration: 0.36,
+      stagger: { amount: 0.28, from: "start" },
+      clearProps: "transform,opacity",
+    }, "cards+=0.05")
+    .from(".legend-row", {
+      y: 8,
+      opacity: 0,
+      duration: 0.30,
+      clearProps: "transform,opacity",
+    }, "cards+=0.18");
 }
 
 function destacarColunaDestino(stepNum) {
@@ -321,75 +276,43 @@ function animarAnelChegadaCelula(cell) {
   );
 }
 
-function animarMovimentacoesCarrinhos(movimentos, flipState) {
+function animarMovimentacoesCarrinhos(movimentos) {
   if (!podeAnimar() || !movimentos.length) return;
-
-  const maiorSalto = movimentos.reduce((acc, m) => Math.max(acc, Math.abs(m.delta)), 1);
-  const duracaoFlip = gsapMotion.calcDuracaoMovimento
-    ? gsapMotion.calcDuracaoMovimento(maiorSalto)
-    : 0.52;
-
-  const movedCarEls = movimentos
-    .map((m) => gsapMotion.elementosCarrinho.get(m.proc.num))
-    .filter(Boolean);
-
-  if (flipState && podeAnimarFlip() && movedCarEls.length > 0) {
-    movedCarEls.forEach((el) => {
-      el.style.zIndex = "30";
-    });
-    Flip.from(flipState, {
-      targets: movedCarEls,
-      duration: duracaoFlip,
-      ease: "power3.inOut",
-      simple: true,
-      stagger: movedCarEls.length > 1 ? 0.045 : 0,
-      onComplete: () => {
-        movedCarEls.forEach((el) => {
-          el.style.zIndex = "";
-        });
-      },
-    });
-  }
 
   movimentos.forEach((mov, idx) => {
     const carEl = gsapMotion.elementosCarrinho.get(mov.proc.num);
     const svgEl = carEl ? carEl.querySelector(".car-svg") : null;
     const duracaoItem = gsapMotion.calcDuracaoMovimento
       ? gsapMotion.calcDuracaoMovimento(mov.delta)
-      : duracaoFlip;
-    const atraso = movimentos.length > 1 ? idx * 0.045 : 0;
+      : 0.38;
+    const atraso = movimentos.length > 1 ? Math.min(idx * 0.035, 0.28) : 0;
 
-    // Animação esportiva no SVG interno (não conflita com o x/y do Flip no wrapper)
+    // Deslizamento leve e determinístico apenas no SVG interno (nunca altera opacity do carrinho)
     if (svgEl) {
       gsap.killTweensOf(svgEl);
+      const direcaoX = mov.delta > 0 ? -24 : 24;
       const tilt = gsapMotion.clampInclinacao
-        ? gsapMotion.clampInclinacao(mov.delta > 0 ? -3.4 : 3.4)
-        : (mov.delta > 0 ? -3.4 : 3.4);
+        ? gsapMotion.clampInclinacao(mov.delta > 0 ? -3.2 : 3.2)
+        : (mov.delta > 0 ? -3.2 : 3.2);
 
-      const tlCar = gsap.timeline({ delay: atraso });
-      tlCar
-        .to(svgEl, {
-          rotation: tilt,
-          scaleX: 1.07,
-          scaleY: 0.94,
-          y: -2,
-          duration: duracaoItem * 0.45,
-          ease: "power2.out",
-        })
-        .to(svgEl, {
+      gsap.fromTo(
+        svgEl,
+        { x: direcaoX, rotation: tilt, scale: 0.92 },
+        {
+          x: 0,
           rotation: 0,
-          scaleX: 1,
-          scaleY: 1,
-          y: 0,
-          duration: Math.max(0.28, duracaoItem * 0.55),
-          ease: "back.out(1.9)",
+          scale: 1,
+          duration: duracaoItem,
+          delay: atraso,
+          ease: "back.out(1.45)",
           clearProps: "transform",
-        });
+        }
+      );
     }
 
-    // Destaque na célula e coluna de destino sincronizado com o pouso do carrinho
+    // Destaque na célula e coluna de destino
     const targetCell = document.getElementById(`cell-${mov.proc.num}-${mov.para}`);
-    gsap.delayedCall(atraso + duracaoItem * 0.55, () => {
+    gsap.delayedCall(atraso + 0.05, () => {
       animarAnelChegadaCelula(targetCell);
       destacarColunaDestino(mov.para);
     });
@@ -400,14 +323,13 @@ function animarMovimentacoesCarrinhos(movimentos, flipState) {
       gsap.killTweensOf(pill);
       gsap.fromTo(
         pill,
-        { scale: 0.86, opacity: 0.45 },
+        { scale: 0.88 },
         {
           scale: 1,
-          opacity: 1,
-          duration: 0.36,
-          delay: atraso + 0.08,
+          duration: 0.32,
+          delay: atraso + 0.04,
           ease: "back.out(1.6)",
-          clearProps: "transform,opacity",
+          clearProps: "transform",
         }
       );
     }
@@ -1174,7 +1096,7 @@ function sincronizarSelecaoCarrinho() {
 }
 
 function atualizarPosicoesCarrinhos({ animar = true } = {}) {
-  // 1. Leitura em lote: identifica carrinhos que mudaram de etapa e captura estado Flip
+  // 1. Identifica carrinhos que mudaram de etapa
   const movimentos = [];
   PROCESSOS.forEach((proc) => {
     const etapaAnterior = gsapMotion.etapasRenderizadas.get(proc.num);
@@ -1188,19 +1110,7 @@ function atualizarPosicoesCarrinhos({ animar = true } = {}) {
     }
   });
 
-  let flipState = null;
-  if (animar && movimentos.length > 0 && podeAnimarFlip()) {
-    const carrinhosMovidos = movimentos
-      .map((m) => gsapMotion.elementosCarrinho.get(m.proc.num))
-      .filter((el) => el && el.isConnected);
-
-    if (carrinhosMovidos.length > 0) {
-      gsap.killTweensOf(carrinhosMovidos);
-      flipState = Flip.getState(carrinhosMovidos);
-    }
-  }
-
-  // 2. Escrita em lote no DOM: atualiza trilhas, move nós reutilizados dos carrinhos e badges
+  // 2. Atualiza trilhas, posiciona os carrinhos reutilizados e badges sem nunca ocultar o elemento
   PROCESSOS.forEach((proc) => {
     COLUNAS_STEPS.forEach((stepNum) => {
       const cell = document.getElementById(`cell-${proc.num}-${stepNum}`);
@@ -1224,6 +1134,11 @@ function atualizarPosicoesCarrinhos({ animar = true } = {}) {
       if (car.parentElement !== targetInner) {
         targetInner.appendChild(car);
       }
+
+      // Garante que o carrinho nunca fique preso com opacity/visibility/transform inline
+      car.style.opacity = "";
+      car.style.visibility = "";
+      car.style.transform = "";
 
       const tagExistente = targetInner.querySelector(".isgh-tag");
       if (proc.etapaAtual === 17) {
@@ -1250,9 +1165,9 @@ function atualizarPosicoesCarrinhos({ animar = true } = {}) {
 
   sincronizarSelecaoCarrinho();
 
-  // 3. Executa a transição fluida via Flip + timeline esportiva após as escritas
+  // 3. Aplica a transição direcional leve apenas nos carrinhos que mudaram de etapa
   if (animar && movimentos.length > 0) {
-    animarMovimentacoesCarrinhos(movimentos, flipState);
+    animarMovimentacoesCarrinhos(movimentos);
   }
 
   return movimentos;
