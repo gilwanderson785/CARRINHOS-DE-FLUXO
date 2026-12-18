@@ -48,24 +48,16 @@ const ROTULOS_TIPO_MOVIMENTO = {
   SUITE:               "Consulta SUITE",
 };
 
-// Carga padrão dos 16 processos (com NUP = atualização automática via SUITE; sem NUP = atualização manual)
+// Carga padrão dos 8 processos ativos (atualização automática via SUITE)
 let PROCESSOS = [
-  { num: 1,  sigla: "HUC",  titulo: "Aditivo de supressão do HUC",         nup: "24001.074236/2026-88",  etapaAtual: 9,  unidadeAtual: "SESA/COCGE",       permanencia: "Aguardando SUITE",   statusNivel: "normal",   corBox: "#1d24e8", corCarro: "#1d24e8", corCarroSec: "#60a5fa", ultimaNota: null },
-  { num: 2,  sigla: "UPAs", titulo: "Aditivo de supressão UPAs",           nup: "24001.095818/2026-06",  etapaAtual: 12, unidadeAtual: "SESA/SEAFI",       permanencia: "Aguardando SUITE",   statusNivel: "normal",   corBox: "#06b6d4", corCarro: "#22d3ee", corCarroSec: "#a5f3fc", ultimaNota: null },
-  { num: 3,  sigla: "HGWA", titulo: "Aditivo de supressão HGWA",           nup: "24001.095810/2026-31",  etapaAtual: 14, unidadeAtual: "SESA/SEPGI",       permanencia: "Aguardando SUITE",   statusNivel: "normal",   corBox: "#65c41f", corCarro: "#65c41f", corCarroSec: "#bef264", ultimaNota: null },
-  { num: 4,  sigla: "HRVJ", titulo: "Aditivo de aporte HRVJ",              nup: "24001.097527/2026-44",  etapaAtual: 14, unidadeAtual: "SESA/SEPGI",       permanencia: "Aguardando SUITE",   statusNivel: "normal",   corBox: "#f95716", corCarro: "#f95716", corCarroSec: "#fdba74", ultimaNota: null },
-  { num: 5,  sigla: "HRSC", titulo: "Aditivo de aporte HRSC",              nup: "24001.097257/2026-71",  etapaAtual: 14, unidadeAtual: "SESA/SEPGI",       permanencia: "Aguardando SUITE",   statusNivel: "normal",   corBox: "#a81884", corCarro: "#a81884", corCarroSec: "#f0abfc", ultimaNota: null },
-  { num: 6,  sigla: "HRN",  titulo: "Aditivo de aporte HRN",               nup: "24001.097269/2026-04",  etapaAtual: 14, unidadeAtual: "SESA/SEPGI",       permanencia: "Aguardando SUITE",   statusNivel: "normal",   corBox: "#f5a614", corCarro: "#f5a614", corCarroSec: "#fde047", ultimaNota: null },
-  { num: 7,  sigla: "HRC",  titulo: "Aditivo de aporte HRC",               nup: "24001.097647/2026-41",  etapaAtual: 14, unidadeAtual: "SESA/SEPGI",       permanencia: "Aguardando SUITE",   statusNivel: "normal",   corBox: "#f59e0b", corCarro: "#f59e0b", corCarroSec: "#fde68a", ultimaNota: null },
-  { num: 8,  sigla: "HRVJ", titulo: "Aditivo de prorrogação HRVJ",         nup: "24001.103592/2026-16",  etapaAtual: 4,  unidadeAtual: "ISGH (E-mail)",    permanencia: "03 dias 21h 15m",    statusNivel: "warning",  corBox: "#e11d1d", corCarro: "#e11d1d", corCarroSec: "#fca5a5", ultimaNota: null },
-  { num: 9,  sigla: "HRSC", titulo: "Aditivo de prorrogação HRSC",         nup: "24001.104383/2026-90",  etapaAtual: 1,  unidadeAtual: "Superintendência", permanencia: "02 dias 18h 03m",    statusNivel: "normal",   corBox: "#1d24e8", corCarro: "#1d24e8", corCarroSec: "#60a5fa", ultimaNota: null },
-  { num: 10, sigla: "HRN",  titulo: "Aditivo de prorrogação HRN",          nup: "24001.103372/2026-92",  etapaAtual: 4,  unidadeAtual: "ISGH (E-mail)",    permanencia: "03 dias 21h 10m",    statusNivel: "warning",  corBox: "#0f3d1e", corCarro: "#0f3d1e", corCarroSec: "#4ade80", ultimaNota: null },
-  { num: 11, sigla: "UPAs", titulo: "Aditivo de prorrogação UPAs",         nup: "24001.102427/2026-47",  etapaAtual: 4,  unidadeAtual: "ISGH (E-mail)",    permanencia: "08 dias 00h 59m",    statusNivel: "critical", corBox: "#e11d68", corCarro: "#e11d68", corCarroSec: "#f9a8d4", ultimaNota: null },
-  { num: 12, sigla: "CCC",  titulo: "Aditivo de prorrogação CCC",          nup: "24001.102426/2026-01",  etapaAtual: 4,  unidadeAtual: "ISGH (E-mail)",    permanencia: "08 dias 01h 03m",    statusNivel: "critical", corBox: "#1e3a8a", corCarro: "#1e3a8a", corCarroSec: "#93c5fd", ultimaNota: null },
-  { num: 13, sigla: "HELV", titulo: "Aditivo de prorrogação HELV",         nup: "24001.102424/2026-11",  etapaAtual: 4,  unidadeAtual: "ISGH (E-mail)",    permanencia: "08 dias 01h 00m",    statusNivel: "critical", corBox: "#6d28d9", corCarro: "#6d28d9", corCarroSec: "#c4b5fd", ultimaNota: null },
-  { num: 14, sigla: "HGWA", titulo: "Aditivo de prorrogação HGWA",         nup: "24001.101977/2026-49",  etapaAtual: 4,  unidadeAtual: "ISGH (E-mail)",    permanencia: "09 dias 14h 54m",    statusNivel: "critical", corBox: "#eab308", corCarro: "#eab308", corCarroSec: "#fef08a", ultimaNota: null },
-  { num: 15, sigla: "HRC",  titulo: "Aditivo de prorrogação HRC",          nup: "24001.102890/2026-99",  etapaAtual: 4,  unidadeAtual: "ISGH (E-mail)",    permanencia: "03 dias 21h 11m",    statusNivel: "warning",  corBox: "#0284c7", corCarro: "#0284c7", corCarroSec: "#7dd3fc", ultimaNota: null },
-  { num: 16, sigla: "HELV", titulo: "Aditivo de alteração de perfil HELV", nup: "",                      etapaAtual: 18, unidadeAtual: "SESA/SEAFI",       permanencia: "Atualização manual", statusNivel: "normal",   corBox: "#9333ea", corCarro: "#9333ea", corCarroSec: "#d8b4fe", ultimaNota: null },
+  { num: 1, sigla: "HGWA", titulo: "Aditivo de prorrogação HGWA", nup: "24001.101977/2026-49", etapaAtual: 10, unidadeAtual: "SESA/COGCO", permanencia: "00 dias 01h 27m", statusNivel: "normal", corBox: "#eab308", corCarro: "#eab308", corCarroSec: "#fef08a", ultimaNota: null },
+  { num: 2, sigla: "HRN",  titulo: "Aditivo de prorrogação HRN",  nup: "24001.103372/2026-92", etapaAtual: 13, unidadeAtual: "SESA/COCGE", permanencia: "00 dias 17h 19m", statusNivel: "normal", corBox: "#0f3d1e", corCarro: "#0f3d1e", corCarroSec: "#4ade80", ultimaNota: null },
+  { num: 3, sigla: "UPAs", titulo: "Aditivo de prorrogação UPAs", nup: "24001.102427/2026-47", etapaAtual: 10, unidadeAtual: "SESA/COGCO", permanencia: "00 dias 01h 23m", statusNivel: "normal", corBox: "#e11d68", corCarro: "#e11d68", corCarroSec: "#f9a8d4", ultimaNota: null },
+  { num: 4, sigla: "HRSC", titulo: "Aditivo de prorrogação HRSC", nup: "24001.104383/2026-90", etapaAtual: 13, unidadeAtual: "SESA/COCGE", permanencia: "00 dias 17h 33m", statusNivel: "normal", corBox: "#1d24e8", corCarro: "#1d24e8", corCarroSec: "#60a5fa", ultimaNota: null },
+  { num: 5, sigla: "HRC",  titulo: "Aditivo de prorrogação HRC",  nup: "24001.102890/2026-99", etapaAtual: 13, unidadeAtual: "SESA/COCGE", permanencia: "00 dias 00h 01m", statusNivel: "normal", corBox: "#0284c7", corCarro: "#0284c7", corCarroSec: "#7dd3fc", ultimaNota: null },
+  { num: 6, sigla: "HELV", titulo: "Aditivo de prorrogação HELV", nup: "24001.102424/2026-11", etapaAtual: 10, unidadeAtual: "SESA/COGCO", permanencia: "00 dias 01h 25m", statusNivel: "normal", corBox: "#6d28d9", corCarro: "#6d28d9", corCarroSec: "#c4b5fd", ultimaNota: null },
+  { num: 7, sigla: "CCC",  titulo: "Aditivo de prorrogação CCC",  nup: "24001.102426/2026-01", etapaAtual: 10, unidadeAtual: "SESA/COGCO", permanencia: "00 dias 01h 24m", statusNivel: "normal", corBox: "#1e3a8a", corCarro: "#1e3a8a", corCarroSec: "#93c5fd", ultimaNota: null },
+  { num: 8, sigla: "HRVJ", titulo: "Aditivo de prorrogação HRVJ", nup: "24001.103592/2026-16", etapaAtual: 11, unidadeAtual: "SESA/SPJUR", permanencia: "00 dias 00h 15m", statusNivel: "normal", corBox: "#e11d1d", corCarro: "#e11d1d", corCarroSec: "#fca5a5", ultimaNota: null },
 ];
 
 let historicoLocal = [];
@@ -773,7 +765,7 @@ async function verificarSistema() {
 async function carregarEstadoNuvem(semearSeVazio = false) {
   if (!firebaseBaseUrl) return false;
 
-  const resp = await fetch(`${firebaseBaseUrl}/painel/v2.json`, { cache: "no-store" });
+  const resp = await fetch(`${firebaseBaseUrl}/painel/v3.json`, { cache: "no-store" });
   if (!resp.ok) {
     throw new Error(`HTTP ${resp.status}`);
   }
@@ -786,6 +778,8 @@ async function carregarEstadoNuvem(semearSeVazio = false) {
       PROCESSOS.forEach((p) => {
         processosIniciais[String(p.num)] = {
           num: p.num,
+          nup: p.nup,
+          sigla: p.sigla,
           etapaAtual: p.etapaAtual,
           unidadeAtual: p.unidadeAtual,
           permanencia: p.permanencia,
@@ -794,7 +788,7 @@ async function carregarEstadoNuvem(semearSeVazio = false) {
         };
       });
       const agoraIso = new Date().toISOString();
-      await fetch(`${firebaseBaseUrl}/painel/v2.json`, {
+      await fetch(`${firebaseBaseUrl}/painel/v3.json`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -826,11 +820,13 @@ async function carregarEstadoNuvem(semearSeVazio = false) {
 
       if (etapaNorm !== Number(item.etapaAtual)) {
         correcoesNuvem.push(
-          fetch(`${firebaseBaseUrl}/painel/v2/processos/${proc.num}.json`, {
+          fetch(`${firebaseBaseUrl}/painel/v3/processos/${proc.num}.json`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               num: proc.num,
+              nup: proc.nup,
+              sigla: proc.sigla,
               etapaAtual: proc.etapaAtual,
               unidadeAtual: obterUnidadePorEtapa(proc.etapaAtual),
               permanencia: proc.permanencia,
@@ -867,6 +863,8 @@ async function salvarMovimentacaoNuvem(proc, etapaOrigem, novaEtapa, tipoMov, ju
 
   const payloadProc = {
     num: proc.num,
+    nup: proc.nup,
+    sigla: proc.sigla,
     etapaAtual: novaEtapa,
     unidadeAtual: obterUnidadePorEtapa(novaEtapa),
     permanencia: proc.permanencia,
@@ -874,7 +872,7 @@ async function salvarMovimentacaoNuvem(proc, etapaOrigem, novaEtapa, tipoMov, ju
     ultimaNota: nota,
   };
 
-  const respProc = await fetch(`${firebaseBaseUrl}/painel/v2/processos/${proc.num}.json`, {
+  const respProc = await fetch(`${firebaseBaseUrl}/painel/v3/processos/${proc.num}.json`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payloadProc),
@@ -887,6 +885,7 @@ async function salvarMovimentacaoNuvem(proc, etapaOrigem, novaEtapa, tipoMov, ju
   const entradaHistorico = {
     processo_numero: proc.num,
     sigla: proc.sigla,
+    nup: proc.nup,
     etapa_origem: etapaOrigem,
     etapa_destino: novaEtapa,
     tipo_movimento: tipoMov,
@@ -897,12 +896,12 @@ async function salvarMovimentacaoNuvem(proc, etapaOrigem, novaEtapa, tipoMov, ju
   };
 
   await Promise.all([
-    fetch(`${firebaseBaseUrl}/painel/v2/historico.json`, {
+    fetch(`${firebaseBaseUrl}/painel/v3/historico.json`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(entradaHistorico),
     }),
-    fetch(`${firebaseBaseUrl}/painel/v2/meta.json`, {
+    fetch(`${firebaseBaseUrl}/painel/v3/meta.json`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -918,7 +917,7 @@ async function salvarMovimentacaoNuvem(proc, etapaOrigem, novaEtapa, tipoMov, ju
 async function verificarAtualizacoesNuvem() {
   if (!nuvemAtiva || !firebaseBaseUrl) return;
   try {
-    const resp = await fetch(`${firebaseBaseUrl}/painel/v2/meta.json`, { cache: "no-store" });
+    const resp = await fetch(`${firebaseBaseUrl}/painel/v3/meta.json`, { cache: "no-store" });
     if (!resp.ok) return;
     const meta = await resp.json();
     if (meta && meta.ultimaAtualizacao && meta.ultimaAtualizacao !== ultimaAtualizacaoNuvem) {
@@ -942,7 +941,7 @@ function iniciarSincronizacaoAutomaticaNuvem() {
 
 async function carregarHistoricoNuvem() {
   if (!firebaseBaseUrl) return [];
-  const resp = await fetch(`${firebaseBaseUrl}/painel/v2/historico.json`, { cache: "no-store" });
+  const resp = await fetch(`${firebaseBaseUrl}/painel/v3/historico.json`, { cache: "no-store" });
   if (!resp.ok) return [];
   const dados = await resp.json();
   if (!dados) return [];
@@ -996,7 +995,7 @@ async function carregarProcessosDoServidor() {
 
 function carregarEstadoLocal() {
   try {
-    const salvo = localStorage.getItem("sesa_aditivos_estado_v3");
+    const salvo = localStorage.getItem("sesa_aditivos_estado_v4");
     if (salvo) {
       const dados = JSON.parse(salvo);
       dados.forEach((item) => {
@@ -1009,7 +1008,7 @@ function carregarEstadoLocal() {
         }
       });
     }
-    const histSalvo = localStorage.getItem("sesa_aditivos_historico_v3");
+    const histSalvo = localStorage.getItem("sesa_aditivos_historico_v4");
     if (histSalvo) {
       historicoLocal = JSON.parse(histSalvo);
     }
@@ -1025,7 +1024,7 @@ function salvarEstadoLocal(num, etapaOrigem, etapaDestino, tipoMov, just, prot) 
       etapaAtual: p.etapaAtual,
       ultimaNota: p.ultimaNota,
     }));
-    localStorage.setItem("sesa_aditivos_estado_v3", JSON.stringify(dados));
+    localStorage.setItem("sesa_aditivos_estado_v4", JSON.stringify(dados));
 
     historicoLocal.unshift({
       processo_numero: num,
@@ -1036,7 +1035,7 @@ function salvarEstadoLocal(num, etapaOrigem, etapaDestino, tipoMov, just, prot) 
       protocolo: prot,
       data_hora: new Date().toLocaleString("pt-BR"),
     });
-    localStorage.setItem("sesa_aditivos_historico_v3", JSON.stringify(historicoLocal.slice(0, 60)));
+    localStorage.setItem("sesa_aditivos_historico_v4", JSON.stringify(historicoLocal.slice(0, 60)));
   } catch (err) {
     console.warn(err);
   }
@@ -2225,11 +2224,13 @@ async function sincronizarSuiteDiretoNoNavegador() {
 
       if (nuvemAtiva) {
         const agoraIso = new Date().toISOString();
-        await fetch(`${firebaseBaseUrl}/painel/v2/processos/${proc.num}.json`, {
+        await fetch(`${firebaseBaseUrl}/painel/v3/processos/${proc.num}.json`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             num: proc.num,
+            nup: proc.nup,
+            sigla: proc.sigla,
             etapaAtual: proc.etapaAtual,
             unidadeAtual: proc.unidadeAtual,
             permanencia: proc.permanencia,
@@ -2239,12 +2240,13 @@ async function sincronizarSuiteDiretoNoNavegador() {
         });
 
         if (etapaAnterior !== info.etapa) {
-          await fetch(`${firebaseBaseUrl}/painel/v2/historico.json`, {
+          await fetch(`${firebaseBaseUrl}/painel/v3/historico.json`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               processo_numero: proc.num,
               sigla: proc.sigla,
+              nup: proc.nup,
               etapa_origem: etapaAnterior,
               etapa_destino: info.etapa,
               tipo_movimento: "SUITE",
@@ -2271,7 +2273,7 @@ async function sincronizarSuiteDiretoNoNavegador() {
     const agoraTexto = formatarHorarioAtual();
 
     if (nuvemAtiva) {
-      await fetch(`${firebaseBaseUrl}/painel/v2/meta.json`, {
+      await fetch(`${firebaseBaseUrl}/painel/v3/meta.json`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -2288,7 +2290,7 @@ async function sincronizarSuiteDiretoNoNavegador() {
         etapaAtual: p.etapaAtual,
         ultimaNota: p.ultimaNota,
       }));
-      localStorage.setItem("sesa_aditivos_estado_v3", JSON.stringify(dados));
+      localStorage.setItem("sesa_aditivos_estado_v4", JSON.stringify(dados));
     } catch {
       // Ignora erro de storage local
     }

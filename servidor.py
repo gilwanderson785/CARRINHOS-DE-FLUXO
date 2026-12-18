@@ -53,24 +53,16 @@ ETAPAS = {
 
 ETAPAS_MANUAIS_ISGH = {4, 17}
 
-# Carga inicial padrão caso o arquivo de dados ainda não exista
+# Carga inicial padrão dos 8 processos ativos
 PROCESSOS_INICIAIS = [
-    (1,  "HUC",  "Aditivo de supressão do HUC",         "24001.074236/2026-88", 9,  "SESA/COCGE",       "", "Aguardando SUITE",   "normal",   "#1d24e8", "#1d24e8", "#60a5fa"),
-    (2,  "UPAs", "Aditivo de supressão UPAs",           "24001.095818/2026-06", 12, "SESA/SEAFI",       "", "Aguardando SUITE",   "normal",   "#06b6d4", "#22d3ee", "#a5f3fc"),
-    (3,  "HGWA", "Aditivo de supressão HGWA",           "24001.095810/2026-31", 14, "SESA/SEPGI",       "", "Aguardando SUITE",   "normal",   "#65c41f", "#65c41f", "#bef264"),
-    (4,  "HRVJ", "Aditivo de aporte HRVJ",              "24001.097527/2026-44", 14, "SESA/SEPGI",       "", "Aguardando SUITE",   "normal",   "#f95716", "#f95716", "#fdba74"),
-    (5,  "HRSC", "Aditivo de aporte HRSC",              "24001.097257/2026-71", 14, "SESA/SEPGI",       "", "Aguardando SUITE",   "normal",   "#a81884", "#a81884", "#f0abfc"),
-    (6,  "HRN",  "Aditivo de aporte HRN",               "24001.097269/2026-04", 14, "SESA/SEPGI",       "", "Aguardando SUITE",   "normal",   "#f5a614", "#f5a614", "#fde047"),
-    (7,  "HRC",  "Aditivo de aporte HRC",               "24001.097647/2026-41", 14, "SESA/SEPGI",       "", "Aguardando SUITE",   "normal",   "#f59e0b", "#f59e0b", "#fde68a"),
-    (8,  "HRVJ", "Aditivo de prorrogação HRVJ",         "24001.103592/2026-16", 4,  "ISGH (E-mail)",    "", "03 dias 21h 15m",    "warning",  "#e11d1d", "#e11d1d", "#fca5a5"),
-    (9,  "HRSC", "Aditivo de prorrogação HRSC",         "24001.104383/2026-90", 1,  "Superintendência", "", "02 dias 18h 03m",    "normal",   "#1d24e8", "#1d24e8", "#60a5fa"),
-    (10, "HRN",  "Aditivo de prorrogação HRN",          "24001.103372/2026-92", 4,  "ISGH (E-mail)",    "", "03 dias 21h 10m",    "warning",  "#0f3d1e", "#0f3d1e", "#4ade80"),
-    (11, "UPAs", "Aditivo de prorrogação UPAs",         "24001.102427/2026-47", 4,  "ISGH (E-mail)",    "", "08 dias 00h 59m",    "critical", "#e11d68", "#e11d68", "#f9a8d4"),
-    (12, "CCC",  "Aditivo de prorrogação CCC",          "24001.102426/2026-01", 4,  "ISGH (E-mail)",    "", "08 dias 01h 03m",    "critical", "#1e3a8a", "#1e3a8a", "#93c5fd"),
-    (13, "HELV", "Aditivo de prorrogação HELV",         "24001.102424/2026-11", 4,  "ISGH (E-mail)",    "", "08 dias 01h 00m",    "critical", "#6d28d9", "#6d28d9", "#c4b5fd"),
-    (14, "HGWA", "Aditivo de prorrogação HGWA",         "24001.101977/2026-49", 4,  "ISGH (E-mail)",    "", "09 dias 14h 54m",    "critical", "#eab308", "#eab308", "#fef08a"),
-    (15, "HRC",  "Aditivo de prorrogação HRC",          "24001.102890/2026-99", 4,  "ISGH (E-mail)",    "", "03 dias 21h 11m",    "warning",  "#0284c7", "#0284c7", "#7dd3fc"),
-    (16, "HELV", "Aditivo de alteração de perfil HELV", "",                     18, "SESA/SEAFI",       "", "Atualização manual", "normal",   "#9333ea", "#9333ea", "#d8b4fe"),
+    (1, "HGWA", "Aditivo de prorrogação HGWA", "24001.101977/2026-49", 10, "SESA/COGCO", "", "00 dias 01h 27m", "normal", "#eab308", "#eab308", "#fef08a"),
+    (2, "HRN",  "Aditivo de prorrogação HRN",  "24001.103372/2026-92", 13, "SESA/COCGE", "", "00 dias 17h 19m", "normal", "#0f3d1e", "#0f3d1e", "#4ade80"),
+    (3, "UPAs", "Aditivo de prorrogação UPAs", "24001.102427/2026-47", 10, "SESA/COGCO", "", "00 dias 01h 23m", "normal", "#e11d68", "#e11d68", "#f9a8d4"),
+    (4, "HRSC", "Aditivo de prorrogação HRSC", "24001.104383/2026-90", 13, "SESA/COCGE", "", "00 dias 17h 33m", "normal", "#1d24e8", "#1d24e8", "#60a5fa"),
+    (5, "HRC",  "Aditivo de prorrogação HRC",  "24001.102890/2026-99", 13, "SESA/COCGE", "", "00 dias 00h 01m", "normal", "#0284c7", "#0284c7", "#7dd3fc"),
+    (6, "HELV", "Aditivo de prorrogação HELV", "24001.102424/2026-11", 10, "SESA/COGCO", "", "00 dias 01h 25m", "normal", "#6d28d9", "#6d28d9", "#c4b5fd"),
+    (7, "CCC",  "Aditivo de prorrogação CCC",  "24001.102426/2026-01", 10, "SESA/COGCO", "", "00 dias 01h 24m", "normal", "#1e3a8a", "#1e3a8a", "#93c5fd"),
+    (8, "HRVJ", "Aditivo de prorrogação HRVJ", "24001.103592/2026-16", 11, "SESA/SPJUR", "", "00 dias 00h 15m", "normal", "#e11d1d", "#e11d1d", "#fca5a5"),
 ]
 
 
@@ -124,20 +116,68 @@ def inicializar_dados():
         """
     )
 
-    # Popula os 8 processos iniciais apenas se a tabela estiver vazia
-    cur.execute("SELECT COUNT(*) FROM processos")
-    if cur.fetchone()[0] == 0:
+    # Migra automaticamente caso o banco local ainda esteja na numeração antiga de 16 carrinhos
+    cur.execute("SELECT nup, numero FROM processos")
+    existentes = cur.fetchall()
+    nups_esperados = {item[3]: item[0] for item in PROCESSOS_INICIAIS}
+    mapa_atual = {row["nup"]: row["numero"] for row in existentes if row["nup"]}
+    if len(existentes) != len(PROCESSOS_INICIAIS) or any(mapa_atual.get(nup) != num for nup, num in nups_esperados.items()):
         agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        cur.executemany(
-            """
-            INSERT OR IGNORE INTO processos (
-                numero, sigla, titulo, nup, etapa_atual, unidade_atual,
-                responsavel, permanencia, status_nivel, cor_box,
-                cor_carro, cor_carro_sec, ultima_atualizacao
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            [(*item, agora) for item in PROCESSOS_INICIAIS],
-        )
+        estado_por_nup = {}
+        num_antigo_para_nup = {}
+        for row in cur.execute("SELECT * FROM processos").fetchall():
+            if row["nup"] in nups_esperados:
+                estado_por_nup[row["nup"]] = dict(row)
+                num_antigo_para_nup[row["numero"]] = row["nup"]
+
+        historico_migrado = []
+        for h in cur.execute("SELECT * FROM historico_movimentacoes ORDER BY id ASC").fetchall():
+            nup_h = num_antigo_para_nup.get(h["processo_numero"])
+            if nup_h and nup_h in nups_esperados:
+                historico_migrado.append((
+                    nups_esperados[nup_h],
+                    h["etapa_origem"],
+                    h["etapa_destino"],
+                    h["tipo_movimento"],
+                    h["justificativa"],
+                    h["protocolo"],
+                    h["data_hora"],
+                ))
+
+        cur.execute("DELETE FROM historico_movimentacoes")
+        cur.execute("DELETE FROM processos")
+        for item in PROCESSOS_INICIAIS:
+            num, sigla, titulo, nup, etapa, unidade, resp, perm, nivel, c_box, c_car, c_sec = item
+            antigo = estado_por_nup.get(nup)
+            if antigo:
+                etapa = antigo["etapa_atual"]
+                unidade = antigo["unidade_atual"]
+                resp = antigo["responsavel"]
+                perm = antigo["permanencia"]
+                nivel = antigo["status_nivel"]
+                atualizado_em = antigo["ultima_atualizacao"] or agora
+            else:
+                atualizado_em = agora
+            cur.execute(
+                """
+                INSERT INTO processos (
+                    numero, sigla, titulo, nup, etapa_atual, unidade_atual,
+                    responsavel, permanencia, status_nivel, cor_box,
+                    cor_carro, cor_carro_sec, ultima_atualizacao
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (num, sigla, titulo, nup, etapa, unidade, resp, perm, nivel, c_box, c_car, c_sec, atualizado_em),
+            )
+
+        if historico_migrado:
+            cur.executemany(
+                """
+                INSERT INTO historico_movimentacoes
+                    (processo_numero, etapa_origem, etapa_destino, tipo_movimento, justificativa, protocolo, data_hora)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                historico_migrado,
+            )
 
     # Normaliza registros legados salvos antes da inclusão da etapa 19 (COGCO)
     cur.execute(
